@@ -87,7 +87,7 @@
       "檢查 3 步驟教學、接力須知與頁尾「複製本頁連結」在 5 語系皆排版正常",
       "檢查全站程式碼無將使用者輸入或 URL 拼接進 innerHTML 的高風險寫法"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "qa",

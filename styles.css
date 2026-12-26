@@ -674,6 +674,43 @@ a.btn {
   text-decoration: none;
 }
 
+/* Item #9: loading / empty / error states */
+.error-banner {
+  padding: var(--space-4);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.error-banner-title {
+  font-weight: 700;
+  color: var(--color-danger);
+}
+
+.empty-state {
+  padding: var(--space-5) var(--space-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+}
+
+.empty-state-title {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.pool-loading {
+  padding-block: var(--space-2);
+}
+
 .exhausted-details {
   border-top: 1px solid var(--color-border);
   padding-top: var(--space-3);

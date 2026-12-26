@@ -1,8 +1,8 @@
 # Project Handoff Memory (MEMORY/MEMORY.md)
 
 ## Status
-- Items #1 (`setup`), #2 (`core`), #3 (`i18n`), #4 (`ui-header`), #5 (`data`), #6 (`security`), #7 (`ui-submit`) & #8 (`ui-pool`) completed & verified (`8/10` passing in `docs/features.json`).
-- Remaining items #9–#10 not started.
+- Items #1 (`setup`), #2 (`core`), #3 (`i18n`), #4 (`ui-header`), #5 (`data`), #6 (`security`), #7 (`ui-submit`), #8 (`ui-pool`) & #9 (`ui-states`) completed & verified (`9/10` passing in `docs/features.json`).
+- Remaining item #10 (`qa`) not started.
 
 ## Completed Items & Verification Evidence
 - **Item #1 (`setup`) — `passes: true`**
@@ -61,6 +61,13 @@
   - `applyLocaleToDom` re-renders latest/pool/exhausted/hero/marquee live across all 5 locales. Zero `innerHTML` (regex-checked).
   - Node verification (`node --check src/main.js src/i18n.js` + mock DOM harness, all passed): i18n parity 80 keys × 5 locales; empty snapshot placeholders + live lamp; populated snapshot (latest, hero 2/2, marquee, safe anchors ×3, copy/open, report -> exhausted + latest fallback, summary counts); `already_reported` toast + preview lamp; en/ja/ko/zh-CN/zh-HK button/summary/meta re-render; `initApp` with real `poolStore` preview driver. Item #9 empty/error/retry state views not implemented.
 
+- **Item #9 (`ui-states`: `src/main.js`, `src/i18n.js` +`networkRestored`, `styles.css`) — `passes: true`**
+  - Loading: `state.pool` tracks `loading`/`loaded`/`error`/`isOffline`; before the first snapshot the pool, latest relay and exhausted slots show `poolLoading` (never empty state), Hero stats show `—`, and the status lamp is `connecting`.
+  - Empty: once loaded with no active links, shows `#pool-empty-state` (`poolEmptyTitle` + `poolEmptyDesc`) with `#pool-empty-cta` (`heroCtaSubmit`) that scrolls to/focuses the submit form.
+  - Error/offline: subscribe error or `offline` event shows `#pool-error-banner` (`poolErrorTitle` + `poolErrorDesc`) with `#pool-retry-btn` (`retryBtn`) that re-subscribes; `online` event shows `networkRestored` Toast and auto re-subscribes; status lamp reflects connecting/live/preview/error.
+  - Added `networkRestored` to all 5 locales (81 keys, identical key sets, no empty strings). Zero `innerHTML` (regex-checked).
+  - Node verification (`node --check src/main.js src/i18n.js` + mock DOM harness, all passed): loading-before-snapshot, empty-state + CTA focus/scroll, error banner + retry resubscribe, offline banner + online notice + reconnect, en/ja/ko locale re-render, `initApp` with real `poolStore` preview empty state.
+
 ## Confirmed Decisions & Specs (link only)
 - Core specs: `docs/PRD.md`, `docs/TECH_SPEC.md`, `docs/features.json`
 - Backend: Firebase Firestore + Anonymous Auth (with `localStorage` preview driver in `src/store.js` until real config is supplied).
@@ -75,7 +82,7 @@
 - Firestore rules emulator / live deployment verification pending (`firebase` CLI not installed in VM; deploy `firestore.rules` after a real Firebase project exists).
 
 ## Exact Next Step
-- Execute item #9 (category `ui-states`) in `docs/features.json` after user confirmation.
+- Execute item #10 (category `qa`) in `docs/features.json` after user confirmation.
 
 ## Active Red Lines
 - Advance **1** item per session; mark `passes: true` only with real verification output.

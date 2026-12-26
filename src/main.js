@@ -8,11 +8,12 @@
  * Item #8 (ui-pool): poolStore.subscribeLinks wiring, Hero stats + marquee sync,
  * Latest relay card, active pool list with report action, and collapsed
  * exhausted section (reportInvalid wiring).
+ * Item #9 (ui-states): loading state (no empty flash), friendly empty-pool CTA,
+ * offline/error banner with retry, and network-restored notice.
  *
  * Security invariant: all dynamic text is written via textContent / value only.
  * Never interpolate user input or URLs into innerHTML.
  * Raw pasted text is never stored or persisted; only normalized URL + urlHash live in memory.
- * Note: full empty/error/retry state views belong to docs/features.json item #9.
  */
 
 import {
@@ -65,12 +66,18 @@ const state = {
     // { kind: 'preview', url, variant } | { kind: 'message', key, params, variant } | null
     feedback: null,
   },
-  // Pool UI state (item #8).
+  // Pool UI state (item #8) + loading/error/network state (item #9).
   pool: {
     links: [],
+    loaded: false,
+    loading: true,
+    error: null,
+    isOffline: false,
     statusMode: 'connecting',
     unsubscribe: null,
     tickTimerId: null,
+    onlineHandler: null,
+    offlineHandler: null,
     doc: null,
     win: null,
     store: null,
@@ -719,7 +726,7 @@ async function handleReportClick(urlHash, doc, win, store) {
 /**
  * Render the "Latest relay" section (latest active link + copy/open actions).
  */
-function renderLatestRelay(doc, win, latest, store) {
+function renderLatestRelay(doc, win, latest, store, loading = false) {
   const slot = doc.getElementById('latest-relay-slot');
   if (!slot) return;
   slot.replaceChildren();
@@ -727,8 +734,8 @@ function renderLatestRelay(doc, win, latest, store) {
   if (!latest) {
     const placeholder = doc.createElement('p');
     placeholder.id = 'latest-relay-placeholder';
-    placeholder.className = 'muted-text';
-    placeholder.textContent = t(state.locale, 'latestEmpty');
+    placeholder.className = loading ? 'muted-text pool-loading' : 'muted-text';
+    placeholder.textContent = t(state.locale, loading ? 'poolLoading' : 'latestEmpty');
     slot.appendChild(placeholder);
 
     const row = doc.createElement('div');
@@ -849,19 +856,102 @@ function createPoolCardElement(doc, win, link, store, exhausted) {
 }
 
 /**
- * Render the active pool list.
+ * Focus and scroll to the submit form (empty-pool CTA).
  */
-function renderPoolList(doc, win, activeLinks, store) {
+function focusSubmitForm(doc, win) {
+  const section = doc.getElementById('submit-section');
+  if (section && typeof section.scrollIntoView === 'function') {
+    try {
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch {
+      // Ignore scroll errors in minimal DOM environments.
+    }
+  }
+  const input = doc.getElementById('invite-input');
+  if (input && typeof input.focus === 'function') {
+    try {
+      input.focus();
+    } catch {
+      // Ignore focus errors.
+    }
+  }
+}
+
+/**
+ * Render the active pool list with loading / empty / error views (items #8–#9).
+ */
+function renderPoolList(doc, win, activeLinks, store, ui = {}) {
   const slot = doc.getElementById('pool-list-slot');
   if (!slot) return;
   slot.replaceChildren();
 
+  // Error / offline banner with retry button.
+  if (ui.error || ui.offline) {
+    const banner = doc.createElement('div');
+    banner.id = 'pool-error-banner';
+    banner.className = 'error-banner';
+    banner.setAttribute('role', 'alert');
+
+    const title = doc.createElement('p');
+    title.className = 'error-banner-title';
+    title.textContent = t(state.locale, 'poolErrorTitle');
+    banner.appendChild(title);
+
+    const desc = doc.createElement('p');
+    desc.className = 'muted-text';
+    desc.textContent = t(state.locale, 'poolErrorDesc');
+    banner.appendChild(desc);
+
+    banner.appendChild(createButtonElement(doc, {
+      id: 'pool-retry-btn',
+      className: 'btn btn-secondary',
+      text: t(state.locale, 'retryBtn'),
+      onClick: () => {
+        attachPoolSubscription(doc, win, store, { resetState: true });
+      },
+    }));
+    slot.appendChild(banner);
+  }
+
+  // Initial loading: never misreport as empty pool.
+  if (ui.loading) {
+    const loading = doc.createElement('p');
+    loading.id = 'pool-list-placeholder';
+    loading.className = 'muted-text pool-loading';
+    loading.setAttribute('role', 'status');
+    loading.textContent = t(state.locale, 'poolLoading');
+    slot.appendChild(loading);
+    return;
+  }
+
+  // Error before any snapshot: show banner only (no misleading empty guidance).
+  if (!ui.loaded) {
+    return;
+  }
+
+  // Friendly empty-pool guidance with CTA to the submit form.
   if (activeLinks.length === 0) {
-    const placeholder = doc.createElement('p');
-    placeholder.id = 'pool-list-placeholder';
-    placeholder.className = 'muted-text';
-    placeholder.textContent = t(state.locale, 'poolEmptyTitle');
-    slot.appendChild(placeholder);
+    const empty = doc.createElement('div');
+    empty.id = 'pool-empty-state';
+    empty.className = 'empty-state';
+
+    const title = doc.createElement('p');
+    title.className = 'empty-state-title';
+    title.textContent = t(state.locale, 'poolEmptyTitle');
+    empty.appendChild(title);
+
+    const desc = doc.createElement('p');
+    desc.className = 'muted-text';
+    desc.textContent = t(state.locale, 'poolEmptyDesc');
+    empty.appendChild(desc);
+
+    empty.appendChild(createButtonElement(doc, {
+      id: 'pool-empty-cta',
+      className: 'btn btn-primary',
+      text: t(state.locale, 'heroCtaSubmit'),
+      onClick: () => focusSubmitForm(doc, win),
+    }));
+    slot.appendChild(empty);
     return;
   }
 
@@ -882,7 +972,7 @@ function renderPoolList(doc, win, activeLinks, store) {
 /**
  * Render the collapsed exhausted section (keeps records visible, never deleted).
  */
-function renderExhaustedList(doc, win, exhaustedLinks, store) {
+function renderExhaustedList(doc, win, exhaustedLinks, store, loading = false) {
   const slot = doc.getElementById('exhausted-list-slot');
   if (!slot) return;
   slot.replaceChildren();
@@ -890,6 +980,15 @@ function renderExhaustedList(doc, win, exhaustedLinks, store) {
   const summary = doc.getElementById('exhausted-summary');
   if (summary) {
     summary.textContent = t(state.locale, 'exhaustedSectionTitle', { count: exhaustedLinks.length });
+  }
+
+  if (loading) {
+    const placeholder = doc.createElement('p');
+    placeholder.id = 'exhausted-list-placeholder';
+    placeholder.className = 'muted-text pool-loading';
+    placeholder.textContent = t(state.locale, 'poolLoading');
+    slot.appendChild(placeholder);
+    return;
   }
 
   if (exhaustedLinks.length === 0) {
@@ -931,15 +1030,21 @@ export function renderPoolSection(
   const activeLinks = sortLinksNewestFirst(links.filter((link) => link && link.status === 'active'));
   const exhaustedLinks = sortLinksNewestFirst(links.filter((link) => link && link.status === 'exhausted'));
   const latest = activeLinks[0] ?? null;
+  const isLoading = Boolean(state.pool.loading && !state.pool.loaded && !state.pool.error);
 
-  renderLatestRelay(doc, win, latest, store);
-  renderPoolList(doc, win, activeLinks, store);
-  renderExhaustedList(doc, win, exhaustedLinks, store);
+  renderLatestRelay(doc, win, latest, store, isLoading);
+  renderPoolList(doc, win, activeLinks, store, {
+    loading: isLoading,
+    loaded: Boolean(state.pool.loaded),
+    error: Boolean(state.pool.error),
+    offline: Boolean(state.pool.isOffline),
+  });
+  renderExhaustedList(doc, win, exhaustedLinks, store, isLoading);
 
   updateHeroStats(
     {
-      activeCount: activeLinks.length,
-      todayCount: countLinksCreatedToday(links),
+      activeCount: isLoading ? null : activeLinks.length,
+      todayCount: isLoading ? null : countLinksCreatedToday(links),
       statusMode: state.pool.statusMode,
     },
     doc
@@ -954,6 +1059,107 @@ export function renderPoolSection(
   }
 }
 
+function detachPoolSubscription() {
+  if (typeof state.pool.unsubscribe === 'function') {
+    try {
+      state.pool.unsubscribe();
+    } catch {
+      // Ignore stale unsubscribe errors.
+    }
+  }
+  state.pool.unsubscribe = null;
+}
+
+function detachNetworkListeners() {
+  const prevWin = state.pool.win;
+  if (prevWin && typeof prevWin.removeEventListener === 'function') {
+    try {
+      if (state.pool.onlineHandler) prevWin.removeEventListener('online', state.pool.onlineHandler);
+      if (state.pool.offlineHandler) prevWin.removeEventListener('offline', state.pool.offlineHandler);
+    } catch {
+      // Ignore listener cleanup failures.
+    }
+  }
+  state.pool.onlineHandler = null;
+  state.pool.offlineHandler = null;
+}
+
+/**
+ * Attach the poolStore subscription plus online/offline listeners.
+ * Handles connecting -> live/preview, error, retry, and network recovery.
+ */
+function attachPoolSubscription(doc, win, store, { resetState = true } = {}) {
+  detachPoolSubscription();
+  detachNetworkListeners();
+  state.pool.doc = doc;
+  state.pool.win = win;
+  state.pool.store = store;
+
+  if (resetState) {
+    state.pool.loaded = false;
+    state.pool.loading = true;
+    state.pool.error = null;
+    state.pool.statusMode = 'connecting';
+  }
+
+  renderPoolSection(doc, win, store);
+
+  if (!store || typeof store.subscribeLinks !== 'function') {
+    state.pool.loading = false;
+    state.pool.error = 'unavailable';
+    state.pool.statusMode = 'error';
+    updateHeroStats({ statusMode: 'error' }, doc);
+    renderPoolSection(doc, win, store);
+    return;
+  }
+
+  const handleError = () => {
+    state.pool.loading = false;
+    state.pool.error = 'subscribe';
+    state.pool.statusMode = 'error';
+    updateHeroStats({ statusMode: 'error' }, doc);
+    renderPoolSection(doc, win, store);
+  };
+
+  try {
+    const unsubscribe = store.subscribeLinks(
+      (links) => {
+        state.pool.links = Array.isArray(links) ? links : [];
+        state.pool.loaded = true;
+        state.pool.loading = false;
+        state.pool.error = null;
+        state.pool.isOffline = false;
+        state.pool.statusMode = store.mode === 'live' ? 'live' : 'preview';
+        renderPoolSection(doc, win, store);
+      },
+      handleError
+    );
+    state.pool.unsubscribe = typeof unsubscribe === 'function' ? unsubscribe : null;
+  } catch {
+    handleError();
+  }
+
+  const onOnline = () => {
+    if (state.pool.isOffline || state.pool.error) {
+      state.pool.isOffline = false;
+      showToast(t(state.locale, 'networkRestored'), 'success', doc);
+      attachPoolSubscription(doc, win, store, { resetState: true });
+    }
+  };
+  const onOffline = () => {
+    state.pool.isOffline = true;
+    state.pool.statusMode = 'error';
+    updateHeroStats({ statusMode: 'error' }, doc);
+    renderPoolSection(doc, win, store);
+  };
+  state.pool.onlineHandler = onOnline;
+  state.pool.offlineHandler = onOffline;
+  if (win && typeof win.addEventListener === 'function') {
+    win.addEventListener('online', onOnline);
+    win.addEventListener('offline', onOffline);
+  }
+}
+
 /**
  * Subscribe to poolStore updates and bind pool/latest/exhausted rendering.
  *
@@ -963,40 +1169,7 @@ export function renderPoolSection(
  */
 export function initPoolSection(doc = globalThis.document, win = globalThis.window, store = poolStore) {
   if (!doc) return;
-  state.pool.doc = doc;
-  state.pool.win = win;
-  state.pool.store = store;
-
-  if (typeof state.pool.unsubscribe === 'function') {
-    try {
-      state.pool.unsubscribe();
-    } catch {
-      // Ignore stale unsubscribe errors.
-    }
-    state.pool.unsubscribe = null;
-  }
-
-  renderPoolSection(doc, win, store);
-
-  if (store && typeof store.subscribeLinks === 'function') {
-    try {
-      const unsubscribe = store.subscribeLinks(
-        (links) => {
-          state.pool.links = Array.isArray(links) ? links : [];
-          state.pool.statusMode = store.mode === 'live' ? 'live' : 'preview';
-          renderPoolSection(doc, win, store);
-        },
-        () => {
-          state.pool.statusMode = 'error';
-          updateHeroStats({ statusMode: 'error' }, doc);
-        }
-      );
-      state.pool.unsubscribe = typeof unsubscribe === 'function' ? unsubscribe : null;
-    } catch {
-      state.pool.statusMode = 'error';
-      updateHeroStats({ statusMode: 'error' }, doc);
-    }
-  }
+  attachPoolSubscription(doc, win, store, { resetState: true });
 
   // Refresh relative-time labels periodically.
   if (typeof globalThis.setInterval === 'function' && state.pool.tickTimerId === null) {

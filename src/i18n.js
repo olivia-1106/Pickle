@@ -215,6 +215,7 @@ export const MESSAGES = Object.freeze({
     poolErrorTitle: '暫時讀取唔到連結池',
     poolErrorDesc: '可能網絡唔穩陣，㩒下面個掣再試下啦。',
     retryBtn: '重試',
+    networkRestored: '網絡連線已恢復，正在重新連接連結池…',
 
     reportBtn: '報滿咗／失效',
     reportedBtn: '已回報',
@@ -309,6 +310,7 @@ export const MESSAGES = Object.freeze({
     poolErrorTitle: '暂时无法读取链接池',
     poolErrorDesc: '可能是网络不稳定，请点击下方按钮重试。',
     retryBtn: '重试',
+    networkRestored: '网络连接已恢复，正在重新连接链接池…',
 
     reportBtn: '反馈已满 / 失效',
     reportedBtn: '已反馈',
@@ -403,6 +405,7 @@ export const MESSAGES = Object.freeze({
     poolErrorTitle: 'Could not load the pool',
     poolErrorDesc: 'The network may be unstable. Please try again.',
     retryBtn: 'Retry',
+    networkRestored: 'Connection restored. Reconnecting to the pool…',
 
     reportBtn: 'Report full / invalid',
     reportedBtn: 'Reported',
@@ -497,6 +500,7 @@ export const MESSAGES = Object.freeze({
     poolErrorTitle: '링크 풀을 불러오지 못했어요',
     poolErrorDesc: '네트워크 상태가 불안정할 수 있어요. 다시 시도해 주세요.',
     retryBtn: '다시 시도',
+    networkRestored: '네트워크 연결이 복구되어 링크 풀에 다시 연결하는 중…',
 
     reportBtn: '마감/오류 신고',
     reportedBtn: '신고됨',
@@ -591,6 +595,7 @@ export const MESSAGES = Object.freeze({
     poolErrorTitle: 'リンク一覧を読み込めませんでした',
     poolErrorDesc: '通信環境をご確認のうえ、もう一度お試しください。',
     retryBtn: '再試行',
+    networkRestored: 'ネットワーク接続が復旧しました。プールに再接続しています…',
 
     reportBtn: '満員・無効を報告',
     reportedBtn: '報告済み',
