@@ -37,7 +37,7 @@
       "點擊「分享本頁」成功複製當前網址並顯示對應語系 Toast；在剪貼簿 API 不可用時提供手動選取備援",
       "確認跑馬燈在開啟系統減少動態效果（prefers-reduced-motion）時停止自動捲動"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "data",

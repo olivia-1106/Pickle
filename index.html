@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
+      id="meta-description"
       name="description"
       content="Pickle 邀請連結接力池：免登入快速拎取最新可用邀請連結，註冊後貼返自己條連結繼續接力。"
     />
@@ -11,7 +12,7 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <a class="skip-link" href="#main-content">跳至主要內容</a>
+    <a class="skip-link" id="skip-link" href="#main-content">跳至主要內容</a>
 
     <header class="site-header" id="site-header">
       <div class="container header-inner">
@@ -21,7 +22,7 @@
         </a>
 
         <div class="header-actions">
-          <label class="sr-only" for="lang-select">語言</label>
+          <label class="sr-only" id="lang-select-label" for="lang-select">語言</label>
           <select id="lang-select" class="control lang-select" name="lang">
             <option value="zh-HK" selected>繁中（粵語）</option>
             <option value="zh-CN">简体中文</option>
@@ -39,9 +40,9 @@
 
     <div class="marquee" id="marquee-bar" role="region" aria-label="接力提示">
       <div class="marquee-track" id="marquee-track">
-        <span class="marquee-item">一棒接一棒：註冊完記住貼返你條邀請連結上嚟</span>
-        <span class="marquee-item" aria-hidden="true">開唔到或者話滿咗？返轉頭試下下一條啦！</span>
-        <span class="marquee-item" aria-hidden="true">只會提取官方邀請連結，唔會保存原始個人訊息</span>
+        <span class="marquee-item" id="marquee-item-1">一棒接一棒：註冊完記住貼返你條邀請連結上嚟</span>
+        <span class="marquee-item" id="marquee-item-2" aria-hidden="true">開唔到或者話滿咗？返轉頭試下下一條啦！</span>
+        <span class="marquee-item" id="marquee-item-3" aria-hidden="true">只會提取官方邀請連結，唔會保存原始個人訊息</span>
       </div>
     </div>
 
@@ -74,7 +75,10 @@
             </div>
             <div class="stat-card">
               <dt class="stat-label" id="stat-status-label">更新狀態</dt>
-              <dd class="stat-value stat-status" id="stat-status-value">準備就緒</dd>
+              <dd class="stat-value stat-status is-connecting" id="stat-status-value">
+                <span class="status-dot" id="stat-status-dot" aria-hidden="true"></span>
+                <span id="stat-status-text">連線中…</span>
+              </dd>
             </div>
           </dl>
         </section>
@@ -88,7 +92,7 @@
             <h2 id="latest-relay-title" class="section-title">最新一棒</h2>
           </div>
           <div id="latest-relay-slot" class="slot-placeholder">
-            <p class="muted-text">等待連結池模組載入。</p>
+            <p class="muted-text" id="latest-relay-placeholder">等待連結池模組載入。</p>
             <div class="action-row">
               <button type="button" id="latest-copy-open-btn" class="btn btn-primary" disabled>
                 複製並開啟
@@ -112,7 +116,7 @@
             </p>
           </div>
           <form id="submit-form" class="submit-form" novalidate>
-            <label class="sr-only" for="invite-input">貼上邀請文案或連結</label>
+            <label class="sr-only" id="invite-input-label" for="invite-input">貼上邀請文案或連結</label>
             <textarea
               id="invite-input"
               class="control textarea"
@@ -137,15 +141,15 @@
             <h2 id="pool-title" class="section-title">可用連結池</h2>
           </div>
           <div id="pool-list-slot" class="slot-placeholder">
-            <p class="muted-text">連結池資料將於後續模組接入。</p>
+            <p class="muted-text" id="pool-list-placeholder">連結池資料將於後續模組接入。</p>
           </div>
 
           <details class="exhausted-details" id="exhausted-section">
             <summary class="exhausted-summary" id="exhausted-summary">
-              似係滿咗（待載入）
+              似係滿咗（0）
             </summary>
             <div id="exhausted-list-slot" class="exhausted-list">
-              <p class="muted-text">暫無紀錄。</p>
+              <p class="muted-text" id="exhausted-list-placeholder">暫時未有疑似滿額嘅連結。</p>
             </div>
           </details>
         </section>
@@ -154,17 +158,17 @@
           <article class="surface-card">
             <h2 id="steps-title" class="section-title">3 步驟接力</h2>
             <ol class="simple-list" id="steps-list">
-              <li>揀最新一條可用連結複製並開啟。</li>
-              <li>喺 Pickle 完成註冊流程。</li>
-              <li>返嚟貼上你嘅邀請連結繼續接力。</li>
+              <li id="step-1">揀最新一條可用連結複製並開啟。</li>
+              <li id="step-2">喺 Pickle 完成註冊流程。</li>
+              <li id="step-3">返嚟貼上你嘅邀請連結繼續接力。</li>
             </ol>
           </article>
           <article class="surface-card">
             <h2 id="rules-title" class="section-title">接力須知</h2>
             <ul class="simple-list" id="rules-list">
-              <li>名額有限，先到先得。</li>
-              <li>開唔到或者話滿咗？返轉頭試下下一條啦！</li>
-              <li>切勿貼上個人敏感資訊。</li>
+              <li id="rule-1">名額有限，先到先得。</li>
+              <li id="rule-2">開唔到或者話滿咗？返轉頭試下下一條啦！</li>
+              <li id="rule-3">切勿貼上個人敏感資訊。</li>
             </ul>
           </article>
         </section>
@@ -182,6 +186,7 @@
       </div>
     </footer>
 
+    <div id="manual-copy-panel" class="manual-copy-panel" role="region" aria-live="polite" hidden></div>
     <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
 
     <script type="module" src="./src/main.js"></script>

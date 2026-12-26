@@ -1,8 +1,8 @@
 # Project Handoff Memory (MEMORY/MEMORY.md)
 
 ## Status
-- Items #1 (`setup`), #2 (`core`) & #3 (`i18n`) completed & verified (`3/10` passing in `docs/features.json`).
-- Remaining items #4–#10 not started.
+- Items #1 (`setup`), #2 (`core`), #3 (`i18n`) & #4 (`ui-header`) completed & verified (`4/10` passing in `docs/features.json`).
+- Remaining items #5–#10 not started.
 
 ## Completed Items & Verification Evidence
 - **Item #1 (`setup`) — `passes: true`**
@@ -31,6 +31,10 @@
     - **Dictionary**: 5 locales (`zh-HK`, `zh-CN`, `en`, `ko`, `ja`) × **79** identical keys, 0 empty/whitespace-only strings.
     - **Detection priority**: `?lang=ja` > `localStorage` > `navigator.languages` (`zh-TW`/`zh-Hant`/`zh-Hant-TW`/`yue-HK`/`zh-MO` → `zh-HK`; `zh-SG`/`zh` → `zh-CN`; `fr-FR` → `zh-HK` fallback); storage errors handled gracefully.
     - **Relative time**: `zh-HK` (`啱啱` / `5 分鐘前` / `3 個鐘前` / `尋日` / `前日` / `上個禮拜`), `zh-CN` (`刚刚` / `5分钟前` / `3小时前` / `昨天`), `en` (`just now` / `5 minutes ago` / `3 hours ago` / `yesterday`), `ko` (`방금` / `5분 전` / `3시간 전` / `어제`), `ja` (`たった今` / `5 分前` / `3 時間前` / `昨日`); Firestore `{ toDate }` / `{ seconds }`, invalid inputs, `t()` interpolation, and `applyDocumentLocale` verified.
+- **Item #4 (`ui-header`: `index.html`, `styles.css`, `src/main.js`) — `passes: true`**
+  - Wired header brand, 5-locale `<select>` (`localStorage` persisted, syncing `html[lang]`, `document.title`, header/hero/stats/marquee/static sections), Hero live stats cards with pulsing status dot (`.status-dot`, `.is-live/.is-preview/.is-connecting/.is-error`), marquee, share-page copy buttons (header & footer), localized Toast, and manual-copy fallback panel (`#manual-copy-panel`).
+  - No `store`/submit logic from items #5–#9 added. Zero `innerHTML` / `insertAdjacentHTML` usage; all dynamic text written via `textContent` / `.value`.
+  - Verification (`node --check` + Node mock DOM harness, exit 0): syntax clean for `src/main.js` & `src/i18n.js`; all 5 locales sync DOM & `localStorage`; `updateHeroStats` updates counts & status lamp; Clipboard API success shows localized Toast; rejected clipboard opens selectable manual-copy fallback; `styles.css` disables `.marquee-track`, `.status-dot`, and `.toast` animations under `@media (prefers-reduced-motion: reduce)`.
 
 ## Confirmed Decisions & Specs (link only)
 - Core specs: `docs/PRD.md`, `docs/TECH_SPEC.md`, `docs/features.json`
@@ -40,13 +44,13 @@
 - Locales: `zh-CN`, `zh-HK` (colloquial Cantonese, default fallback), `en`, `ko`, `ja`.
 
 ## Open Items / Unverified
-- `webview_browser` cannot emulate `prefers-reduced-motion: reduce` or run `page.evaluate`; live reduced-motion runtime style check pending during item #4 (`ui-header`) / #10 (`qa`).
+- `webview_browser` cannot emulate `prefers-reduced-motion: reduce` or run `page.evaluate`; live reduced-motion runtime style check pending during item #10 (`qa`).
 - `/favicon.ico` returned 404 in browser HUD (no JS runtime errors); consider adding an inline SVG favicon in a later UI pass.
 - Real Firebase project credentials (`firebaseConfig`) not yet created; keep `firebase-config.example.js` placeholder-only.
 - Firestore rules emulator / live deployment verification pending after implementation.
 
 ## Exact Next Step
-- Execute item #4 (index `3`, category `ui-header`) in `docs/features.json` only, after user confirmation.
+- Execute item #5 (index `4`, category `data`: `src/store.js`) in `docs/features.json` only, after user confirmation.
 
 ## Active Red Lines
 - Advance **1** item per session; mark `passes: true` only with real verification output.
