@@ -1,8 +1,8 @@
 # Project Handoff Memory (MEMORY/MEMORY.md)
 
 ## Status
-- Item #1 (`setup`) completed & verified (`1/10` passing in `docs/features.json`).
-- Remaining items #2–#10 not started.
+- Items #1 (`setup`) & #2 (`core`) completed & verified (`2/10` passing in `docs/features.json`).
+- Remaining items #3–#10 not started.
 
 ## Completed Items & Verification Evidence
 - **Item #1 (`setup`) — `passes: true`**
@@ -14,6 +14,17 @@
     - `1280x800` desktop: `html`/`body` width `1265px` (15px vertical scrollbar), 0/74 visible non-marquee elements overflowed; all 9 controls measured `height = 44px`.
     - `#marquee-track` default animation confirmed running (`x = -182.07px` mobile / `-229.75px` desktop inside clipped bar).
   - Stylesheet check (`styles.css`): `html[lang="zh-HK"]`, `zh-CN`, `en`, `ko`, `ja` font-family stacks and `@media (prefers-reduced-motion: reduce)` rule disabling `.marquee-track` animation (`animation: none`) confirmed present.
+- **Item #2 (`core`: `src/linkParser.js`) — `passes: true`**
+  - Implemented `trimTrailingPunctuation`, `validateAndNormalizeUrl`, `extractInviteLinks`, `computeUrlHash` (Web Crypto `SHA-256`), and `parseInviteMessage` in `src/linkParser.js` per `docs/TECH_SPEC.md` §3.
+  - Privacy guardrail: returned objects never expose raw pasted text or raw rejected candidate tokens.
+  - Node verification (`v22.23.5`, ESM via `node --input-type=module`): **10/10** core test suites + **8/8** extra boundary checks passed:
+    - Mixed ZH/EN/JA/KO text extracts `Https://pickle.com/i/AbC_123` -> `https://pickle.com/i/AbC_123` preserving code case; scheme-less `pickle.com/i/AbC_123`, `http://` upgrade, and CJK/JA/KO prose glued directly to URLs all pass.
+    - `WWW.PICKLE.COM:443` normalized to `pickle.com`; valid subdomains (e.g. `invite.pickle.com`) preserved; `:443` removed.
+    - Multi-language trailing punctuation (`.,;:!?)]}。，！？）」】、`) trimmed cleanly.
+    - Tracking params (`utm_*` case-insensitive, `fbclid`, `gclid`) and `#hash` removed; remaining params sorted deterministically by `(key, value)`.
+    - Rejected all 23 invalid cases (`evil-pickle.com/i/abc`, `pickle.com.evil.com/i/abc`, `https://evil.com/pickle.com/i/abc`, `evil.com/pickle.com/i/abc`, `javascript:alert(1)`, `javascript:pickle.com/i/abc`, `data:`, `ftp://`, `https://pickle.com/`, `https://pickle.com/about`, `https://pickle.com/i/`, `/i/abc/extra`, `:8443`, `user:pass@`, `test@pickle.com`, 65-char code, `bad!char`, `-sub.pickle.com`, `pickle.com.`, uppercase `/I/`).
+    - XSS payload `<script>alert(1)</script>` ignored while extracting valid link; multiple valid links return first link and unique total count (`3`).
+    - SHA-256 `urlHash` matches `node:crypto` across trailing slash, `#hash`, tracking params, `www.`, scheme-less, and case-insensitive scheme variants; preserves case sensitivity (`AbC_123` ≠ `abc_123`).
 
 ## Confirmed Decisions & Specs (link only)
 - Core specs: `docs/PRD.md`, `docs/TECH_SPEC.md`, `docs/features.json`
@@ -29,7 +40,7 @@
 - Firestore rules emulator / live deployment verification pending after implementation.
 
 ## Exact Next Step
-- Execute item #2 (index `1`, category `core`: `src/linkParser.js`) in `docs/features.json` only, after user confirmation.
+- Execute item #3 (index `2`, category `i18n`: `src/i18n.js`) in `docs/features.json` only, after user confirmation.
 
 ## Active Red Lines
 - Advance **1** item per session; mark `passes: true` only with real verification output.

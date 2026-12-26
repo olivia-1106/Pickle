@@ -17,7 +17,7 @@
       "驗證 evil-pickle.com/i/abc、pickle.com.evil.com/i/abc、javascript:alert(1)、https://pickle.com/ 與 https://pickle.com/i/ 均被拒絕",
       "驗證含尾端斜線、#hash 或 ?utm_source=x 的同一連結產生完全相同的 SHA-256 urlHash；多條連結時正確回傳第一條有效連結與總偵測數量"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "i18n",
