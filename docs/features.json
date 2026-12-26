@@ -27,7 +27,7 @@
       "測試 ?lang=ja、localStorage 覆寫、模擬 navigator.languages 為 ['zh-TW']（應映射至 zh-HK）與 ['fr-FR']（應兜底至 zh-HK）均回傳預期語系",
       "測試相對時間函數（剛剛、幾分鐘前、數小時前、昨天）在 5 種語系皆自然正確，且 zh-HK 符合粵語口語風格"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui-header",

@@ -1,8 +1,8 @@
 # Project Handoff Memory (MEMORY/MEMORY.md)
 
 ## Status
-- Items #1 (`setup`) & #2 (`core`) completed & verified (`2/10` passing in `docs/features.json`).
-- Remaining items #3–#10 not started.
+- Items #1 (`setup`), #2 (`core`) & #3 (`i18n`) completed & verified (`3/10` passing in `docs/features.json`).
+- Remaining items #4–#10 not started.
 
 ## Completed Items & Verification Evidence
 - **Item #1 (`setup`) — `passes: true`**
@@ -25,6 +25,12 @@
     - Rejected all 23 invalid cases (`evil-pickle.com/i/abc`, `pickle.com.evil.com/i/abc`, `https://evil.com/pickle.com/i/abc`, `evil.com/pickle.com/i/abc`, `javascript:alert(1)`, `javascript:pickle.com/i/abc`, `data:`, `ftp://`, `https://pickle.com/`, `https://pickle.com/about`, `https://pickle.com/i/`, `/i/abc/extra`, `:8443`, `user:pass@`, `test@pickle.com`, 65-char code, `bad!char`, `-sub.pickle.com`, `pickle.com.`, uppercase `/I/`).
     - XSS payload `<script>alert(1)</script>` ignored while extracting valid link; multiple valid links return first link and unique total count (`3`).
     - SHA-256 `urlHash` matches `node:crypto` across trailing slash, `#hash`, tracking params, `www.`, scheme-less, and case-insensitive scheme variants; preserves case sensitivity (`AbC_123` ≠ `abc_123`).
+- **Item #3 (`i18n`: `src/i18n.js`) — `passes: true`**
+  - Implemented `SUPPORTED_LOCALES`, `DEFAULT_LOCALE`, `LANG_STORAGE_KEY`, `LOCALE_LABELS`, `MESSAGES`, `normalizeLocale`, `getStoredLocale`, `saveLocale`, `detectLocale`, `t`, `formatRelativeTime`, and `applyDocumentLocale` per `docs/PRD.md` §4.5 and `docs/TECH_SPEC.md` §6.
+  - Node verification (`node --input-type=module`, exit 0):
+    - **Dictionary**: 5 locales (`zh-HK`, `zh-CN`, `en`, `ko`, `ja`) × **79** identical keys, 0 empty/whitespace-only strings.
+    - **Detection priority**: `?lang=ja` > `localStorage` > `navigator.languages` (`zh-TW`/`zh-Hant`/`zh-Hant-TW`/`yue-HK`/`zh-MO` → `zh-HK`; `zh-SG`/`zh` → `zh-CN`; `fr-FR` → `zh-HK` fallback); storage errors handled gracefully.
+    - **Relative time**: `zh-HK` (`啱啱` / `5 分鐘前` / `3 個鐘前` / `尋日` / `前日` / `上個禮拜`), `zh-CN` (`刚刚` / `5分钟前` / `3小时前` / `昨天`), `en` (`just now` / `5 minutes ago` / `3 hours ago` / `yesterday`), `ko` (`방금` / `5분 전` / `3시간 전` / `어제`), `ja` (`たった今` / `5 分前` / `3 時間前` / `昨日`); Firestore `{ toDate }` / `{ seconds }`, invalid inputs, `t()` interpolation, and `applyDocumentLocale` verified.
 
 ## Confirmed Decisions & Specs (link only)
 - Core specs: `docs/PRD.md`, `docs/TECH_SPEC.md`, `docs/features.json`
@@ -40,7 +46,7 @@
 - Firestore rules emulator / live deployment verification pending after implementation.
 
 ## Exact Next Step
-- Execute item #3 (index `2`, category `i18n`: `src/i18n.js`) in `docs/features.json` only, after user confirmation.
+- Execute item #4 (index `3`, category `ui-header`) in `docs/features.json` only, after user confirmation.
 
 ## Active Red Lines
 - Advance **1** item per session; mark `passes: true` only with real verification output.
