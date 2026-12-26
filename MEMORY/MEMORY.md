@@ -1,8 +1,8 @@
 # Project Handoff Memory (MEMORY/MEMORY.md)
 
 ## Status
-- Items #1 (`setup`), #2 (`core`), #3 (`i18n`), #4 (`ui-header`), #5 (`data`) & #6 (`security`) completed & verified (`6/10` passing in `docs/features.json`).
-- Remaining items #7–#10 not started.
+- Items #1 (`setup`), #2 (`core`), #3 (`i18n`), #4 (`ui-header`), #5 (`data`), #6 (`security`) & #7 (`ui-submit`) completed & verified (`7/10` passing in `docs/features.json`).
+- Remaining items #8–#10 not started.
 
 ## Completed Items & Verification Evidence
 - **Item #1 (`setup`) — `passes: true`**
@@ -46,6 +46,12 @@
   - Created `firebase-config.example.js`: placeholder structure + switch instructions (`window.__PICKLE_FIREBASE_CONFIG__`, copy to gitignored `firebase-config.js`, enable Anonymous Auth, deploy rules, inject SDK loader).
   - Verification (Node, exit 0): rules URL regex literal equals spec `^https://([a-z0-9-]+\\.)*pickle\\.com/i/[A-Za-z0-9_-]{1,64}(\\?.*)?$`; after rules string unescape, 4 valid URLs accepted and 8 invalid URL cases rejected; all required guards present; `reports`/`submitLogs` delete rules are `false`; `docs/features.json` valid JSON with `security` passes `true`; `node --check firebase-config.example.js` OK and no `AIza...`-style key present. Firebase CLI/emulator not available in VM, so rules were not compiled/run in the emulator.
 
+- **Item #7 (`ui-submit`: `src/main.js`, `styles.css`) — `passes: true`**
+  - Bound `#submit-form` / `#invite-input` in `initSubmitSection` (called from `initApp`): live parse via `parseInviteMessage`; previews only normalized `https://pickle.com/i/<code>`; multi-link notice uses `submitMultiNotice` with total count + first link; raw pasted text is never stored in state or persisted.
+  - Wired `poolStore.submitLink(url, urlHash)`: success clears textarea, shows `submitSuccess` + Toast, and starts a 60s cooldown countdown on `#submit-btn` (disabled + `submitCooldown` with seconds); duplicate shows `submitErrorDuplicate` without touching cooldown; cooldown error shows `submitErrorCooldown` with remaining seconds and resumes countdown; invalid/empty/generic errors mapped; `submitting` flag disables button + `aria-busy` and blocks double clicks; restores active cooldown from `store.getCooldownState()` on init.
+  - `applyLocaleToDom` re-renders `#submit-btn` and `#submit-feedback` live on locale change. Zero `innerHTML`/`insertAdjacentHTML` usage (checked by regex).
+  - Node verification (`node --check src/main.js` + mock DOM harness, all passed): live parse privacy (name/phone absent), success reset + countdown + re-enable, multi-link notice (`偵測到 2 條有效連結…`), invalid/empty blocked, duplicate without cooldown reset, 42s cooldown error + en/ja/zh-HK re-render, in-flight double-click guard, generic error, real `poolStore` preview submit (`冷卻中（60 秒）`, raw phone not persisted), `initApp` locale sync. No item #8/#9 pool/report logic added.
+
 ## Confirmed Decisions & Specs (link only)
 - Core specs: `docs/PRD.md`, `docs/TECH_SPEC.md`, `docs/features.json`
 - Backend: Firebase Firestore + Anonymous Auth (with `localStorage` preview driver in `src/store.js` until real config is supplied).
@@ -60,7 +66,7 @@
 - Firestore rules emulator / live deployment verification pending (`firebase` CLI not installed in VM; deploy `firestore.rules` after a real Firebase project exists).
 
 ## Exact Next Step
-- Execute item #7 (category `ui-submit`) in `docs/features.json` after user confirmation.
+- Execute item #8 (category `ui-pool`) in `docs/features.json` after user confirmation.
 
 ## Active Red Lines
 - Advance **1** item per session; mark `passes: true` only with real verification output.
