@@ -47,7 +47,7 @@
       "驗證成功提交後 60 秒內再次提交回傳 cooldown 錯誤並帶剩餘秒數",
       "驗證同一裝置對同連結只能回報 1 次；模擬 3 個不同裝置回報後，該連結狀態自動轉為 exhausted 並保留原記錄不刪除"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "security",

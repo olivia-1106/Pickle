@@ -1,8 +1,8 @@
 # Project Handoff Memory (MEMORY/MEMORY.md)
 
 ## Status
-- Items #1 (`setup`), #2 (`core`), #3 (`i18n`) & #4 (`ui-header`) completed & verified (`4/10` passing in `docs/features.json`).
-- Remaining items #5–#10 not started.
+- Items #1 (`setup`), #2 (`core`), #3 (`i18n`), #4 (`ui-header`) & #5 (`data`) completed & verified (`5/10` passing in `docs/features.json`).
+- Remaining items #6–#10 not started.
 
 ## Completed Items & Verification Evidence
 - **Item #1 (`setup`) — `passes: true`**
@@ -35,6 +35,11 @@
   - Wired header brand, 5-locale `<select>` (`localStorage` persisted, syncing `html[lang]`, `document.title`, header/hero/stats/marquee/static sections), Hero live stats cards with pulsing status dot (`.status-dot`, `.is-live/.is-preview/.is-connecting/.is-error`), marquee, share-page copy buttons (header & footer), localized Toast, and manual-copy fallback panel (`#manual-copy-panel`).
   - No `store`/submit logic from items #5–#9 added. Zero `innerHTML` / `insertAdjacentHTML` usage; all dynamic text written via `textContent` / `.value`.
   - Verification (`node --check` + Node mock DOM harness, exit 0): syntax clean for `src/main.js` & `src/i18n.js`; all 5 locales sync DOM & `localStorage`; `updateHeroStats` updates counts & status lamp; Clipboard API success shows localized Toast; rejected clipboard opens selectable manual-copy fallback; `styles.css` disables `.marquee-track`, `.status-dot`, and `.toast` animations under `@media (prefers-reduced-motion: reduce)`.
+- **Item #5 (`data`: `src/store.js`) — `passes: true`**
+  - Implemented unified `poolStore` adapter (`STORE_CONSTANTS`, `toTimestampLike`, `hasValidFirebaseConfig`, `createPreviewDriver`, `createFirebaseDriver`, `createPoolStore`, default `poolStore`) exposing `subscribeLinks` (latest 100, `createdAt desc`), `submitLink(normalizedUrl, urlHash)`, and `reportInvalid(urlHash)` plus preview helpers (`getCooldownState`, `getDeviceId`, `setDeviceId`, `resetPreviewData`).
+  - Validates canonical URLs via `validateAndNormalizeUrl` and 64-char lowercase hex `urlHash`; persists only whitelisted link schema fields; uses null-prototype maps & `Object.defineProperty` to safely handle `__proto__`/`constructor` device IDs (fixed a `__proto__` drop caught during Node verification).
+  - Node verification (`node --check src/store.js` + Node ESM tests, exit 0): all **9/9** suites passed (auto-fallback for missing/placeholder config or missing SDK; atomic `duplicate` check without overwrite; 60s `cooldown` boundaries + `remainingSeconds`; single report/device + 3 distinct reports → `exhausted` retained; 100-link cap with dedup retained for older hashes; corrupted JSON & quota errors; cross-tab `storage` listener lifecycle; mocked Firebase Firestore + Anonymous Auth transaction driver).
+  - No real Firebase credentials or unverified CDN URLs hardcoded (`firebaseModules` / `firebaseLoader` are injectable).
 
 ## Confirmed Decisions & Specs (link only)
 - Core specs: `docs/PRD.md`, `docs/TECH_SPEC.md`, `docs/features.json`
@@ -50,7 +55,7 @@
 - Firestore rules emulator / live deployment verification pending after implementation.
 
 ## Exact Next Step
-- Execute item #5 (index `4`, category `data`: `src/store.js`) in `docs/features.json` only, after user confirmation.
+- Execute item #6 (index `5`, category `security`: `firestore.rules` & `firebase-config.example.js`) in `docs/features.json` only, after user confirmation.
 
 ## Active Red Lines
 - Advance **1** item per session; mark `passes: true` only with real verification output.
