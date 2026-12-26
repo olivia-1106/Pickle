@@ -7,7 +7,7 @@
       "在 375px 手機寬度與 1280px 桌面寬度下確認頁面無橫向溢出且主要按鈕點擊高度大於等於 44px",
       "確認 CSS 已定義 zh-CN、zh-HK、en、ko、ja 對應 font-family 規則與 prefers-reduced-motion: reduce 停用跑馬燈動畫規則"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "core",

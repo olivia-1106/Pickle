@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-HK">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Pickle 邀請連結接力池：免登入快速拎取最新可用邀請連結，註冊後貼返自己條連結繼續接力。"
+    />
+    <title>Pickle 邀請連結接力池</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">跳至主要內容</a>
+
+    <header class="site-header" id="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./" id="brand-link" aria-label="Pickle 邀請連結接力池">
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <span class="brand-text" id="brand-title">Pickle 接力池</span>
+        </a>
+
+        <div class="header-actions">
+          <label class="sr-only" for="lang-select">語言</label>
+          <select id="lang-select" class="control lang-select" name="lang">
+            <option value="zh-HK" selected>繁中（粵語）</option>
+            <option value="zh-CN">简体中文</option>
+            <option value="en">English</option>
+            <option value="ko">한국어</option>
+            <option value="ja">日本語</option>
+          </select>
+
+          <button type="button" id="share-page-btn" class="btn btn-secondary">
+            分享本頁
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="marquee" id="marquee-bar" role="region" aria-label="接力提示">
+      <div class="marquee-track" id="marquee-track">
+        <span class="marquee-item">一棒接一棒：註冊完記住貼返你條邀請連結上嚟</span>
+        <span class="marquee-item" aria-hidden="true">開唔到或者話滿咗？返轉頭試下下一條啦！</span>
+        <span class="marquee-item" aria-hidden="true">只會提取官方邀請連結，唔會保存原始個人訊息</span>
+      </div>
+    </div>
+
+    <main id="main-content" class="site-main">
+      <div class="container page-stack">
+        <section class="hero" id="hero-section" aria-labelledby="hero-title">
+          <div class="hero-copy">
+            <h1 id="hero-title" class="hero-title">Pickle 邀請連結接力池</h1>
+            <p id="hero-subtitle" class="hero-subtitle">
+              免登入即拎最新可用邀請連結，註冊完成後歡迎貼返你條連結，一齊幫下一個朋友。
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#pool-section" id="hero-cta-pool">
+                睇最新可用連結
+              </a>
+              <a class="btn btn-secondary" href="#submit-section" id="hero-cta-submit">
+                貼上我條連結
+              </a>
+            </div>
+          </div>
+
+          <dl class="stats-grid" id="stats-grid" aria-label="即時統計">
+            <div class="stat-card">
+              <dt class="stat-label" id="stat-active-label">池中可用</dt>
+              <dd class="stat-value" id="stat-active-value">—</dd>
+            </div>
+            <div class="stat-card">
+              <dt class="stat-label" id="stat-today-label">今日新增</dt>
+              <dd class="stat-value" id="stat-today-value">—</dd>
+            </div>
+            <div class="stat-card">
+              <dt class="stat-label" id="stat-status-label">更新狀態</dt>
+              <dd class="stat-value stat-status" id="stat-status-value">準備就緒</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section
+          class="surface-card"
+          id="latest-relay-section"
+          aria-labelledby="latest-relay-title"
+        >
+          <div class="section-head">
+            <h2 id="latest-relay-title" class="section-title">最新一棒</h2>
+          </div>
+          <div id="latest-relay-slot" class="slot-placeholder">
+            <p class="muted-text">等待連結池模組載入。</p>
+            <div class="action-row">
+              <button type="button" id="latest-copy-open-btn" class="btn btn-primary" disabled>
+                複製並開啟
+              </button>
+              <button type="button" id="latest-copy-btn" class="btn btn-secondary" disabled>
+                複製
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="surface-card"
+          id="submit-section"
+          aria-labelledby="submit-title"
+        >
+          <div class="section-head">
+            <h2 id="submit-title" class="section-title">接力分享你嘅連結</h2>
+            <p id="submit-hint" class="muted-text">
+              成段邀請文案貼上嚟就得，唔使自己搵條連結，系統會自動抽返出嚟。
+            </p>
+          </div>
+          <form id="submit-form" class="submit-form" novalidate>
+            <label class="sr-only" for="invite-input">貼上邀請文案或連結</label>
+            <textarea
+              id="invite-input"
+              class="control textarea"
+              rows="4"
+              placeholder="在此貼上包含 pickle.com/i/... 的邀請訊息"
+            ></textarea>
+            <div id="submit-feedback" class="feedback-region" aria-live="polite"></div>
+            <div class="action-row">
+              <button type="submit" id="submit-btn" class="btn btn-primary" disabled>
+                提交分享，多謝晒！
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section
+          class="surface-card"
+          id="pool-section"
+          aria-labelledby="pool-title"
+        >
+          <div class="section-head">
+            <h2 id="pool-title" class="section-title">可用連結池</h2>
+          </div>
+          <div id="pool-list-slot" class="slot-placeholder">
+            <p class="muted-text">連結池資料將於後續模組接入。</p>
+          </div>
+
+          <details class="exhausted-details" id="exhausted-section">
+            <summary class="exhausted-summary" id="exhausted-summary">
+              似係滿咗（待載入）
+            </summary>
+            <div id="exhausted-list-slot" class="exhausted-list">
+              <p class="muted-text">暫無紀錄。</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="guide-grid" id="guide-section" aria-label="教學與須知">
+          <article class="surface-card">
+            <h2 id="steps-title" class="section-title">3 步驟接力</h2>
+            <ol class="simple-list" id="steps-list">
+              <li>揀最新一條可用連結複製並開啟。</li>
+              <li>喺 Pickle 完成註冊流程。</li>
+              <li>返嚟貼上你嘅邀請連結繼續接力。</li>
+            </ol>
+          </article>
+          <article class="surface-card">
+            <h2 id="rules-title" class="section-title">接力須知</h2>
+            <ul class="simple-list" id="rules-list">
+              <li>名額有限，先到先得。</li>
+              <li>開唔到或者話滿咗？返轉頭試下下一條啦！</li>
+              <li>切勿貼上個人敏感資訊。</li>
+            </ul>
+          </article>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer" id="site-footer">
+      <div class="container footer-inner">
+        <p id="footer-disclaimer" class="muted-text">
+          連結由訪客提供，實際名額請以 Pickle 頁面為準。
+        </p>
+        <button type="button" id="footer-share-btn" class="btn btn-secondary">
+          複製本頁連結
+        </button>
+      </div>
+    </footer>
+
+    <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
