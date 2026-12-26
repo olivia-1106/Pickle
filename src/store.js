@@ -8,9 +8,9 @@
  * - The public Firebase Web config lives in firebaseConfig.js; missing/placeholder config falls back to preview mode.
  */
 
-import { validateAndNormalizeUrl } from './linkParser.js';
-import { FIREBASE_CONFIG } from './firebaseConfig.js';
-import { loadFirebaseModules } from './firebaseLoader.js';
+import { validateAndNormalizeUrl } from './linkParser.js?v=20261226-2';
+import { FIREBASE_CONFIG } from './firebaseConfig.js?v=20261226-2';
+import { loadFirebaseModules } from './firebaseLoader.js?v=20261226-2';
 
 export const MAX_LINKS = 100;
 export const COOLDOWN_MS = 60_000;
@@ -1149,6 +1149,7 @@ export function createFirebaseDriver(firebaseConfig, options = {}) {
         });
 
         lastSubmittedAtMs = nowMs;
+        saveLiveState();
         return {
           ok: true,
           link: {

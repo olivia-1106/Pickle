@@ -25,9 +25,9 @@ import {
   t,
   formatRelativeTime,
   applyDocumentLocale,
-} from './i18n.js';
-import { parseInviteMessage } from './linkParser.js';
-import { poolStore, COOLDOWN_MS } from './store.js';
+} from './i18n.js?v=20261226-2';
+import { parseInviteMessage } from './linkParser.js?v=20261226-2';
+import { poolStore, COOLDOWN_MS } from './store.js?v=20261226-2';
 
 const TOAST_DURATION_MS = 3200;
 
