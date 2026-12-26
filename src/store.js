@@ -5,10 +5,12 @@
  * Security & privacy guardrails:
  * - Only canonical https:// pickle.com/i/<code> URLs (or subdomains) are accepted.
  * - Only whitelisted link schema fields are stored; never raw pasted text.
- * - No real Firebase credentials are hardcoded; missing/placeholder config falls back to preview mode.
+ * - The public Firebase Web config lives in firebaseConfig.js; missing/placeholder config falls back to preview mode.
  */
 
 import { validateAndNormalizeUrl } from './linkParser.js';
+import { FIREBASE_CONFIG } from './firebaseConfig.js';
+import { loadFirebaseModules } from './firebaseLoader.js';
 
 export const MAX_LINKS = 100;
 export const COOLDOWN_MS = 60_000;
@@ -1277,4 +1279,7 @@ export function createPoolStore(options = {}) {
   return createFirebaseDriver(firebaseConfig, options);
 }
 
-export const poolStore = createPoolStore();
+export const poolStore = createPoolStore({
+  firebaseConfig: FIREBASE_CONFIG,
+  firebaseLoader: loadFirebaseModules,
+});

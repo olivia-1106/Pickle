@@ -43,6 +43,14 @@ service cloud.firestore {
         || get(submitLogRef(uid)).data.lastSubmittedAt.toMillis() + 60000 <= request.time.toMillis();
     }
 
+    // A link create must be paired with this user's cooldown-log write in the
+    // same transaction; otherwise a direct API caller could skip the log and
+    // bypass the 60-second cooldown.
+    function hasSubmitLogAfter(uid) {
+      return existsAfter(submitLogRef(uid))
+        && getAfter(submitLogRef(uid)).data.lastSubmittedAt == request.time;
+    }
+
     match /links/{urlHash} {
       // Pool is public read.
       allow read: if true;
@@ -50,6 +58,7 @@ service cloud.firestore {
       // Create: signed-in anonymous user, strict schema whitelist, regex-validated URL,
       // server-timestamped createdAt, zero reports, active status, and 60s per-UID cooldown.
       allow create: if isSignedIn()
+        && urlHash.matches('^[a-f0-9]{64}$')
         && request.resource.data.keys().hasOnly([
              'url', 'host', 'createdAt', 'dayKey', 'reportCount', 'status', 'lastReportedAt'
            ])
@@ -64,7 +73,8 @@ service cloud.firestore {
         && request.resource.data.status == 'active'
         && request.resource.data.createdAt == request.time
         && request.resource.data.lastReportedAt == null
-        && hasSubmitCooldownClear(request.auth.uid);
+        && hasSubmitCooldownClear(request.auth.uid)
+        && hasSubmitLogAfter(request.auth.uid);
 
       // Update: only as part of creating this reporter's own reports/{uid} doc in the same
       // transaction; reportCount increments by exactly 1 (max 3); status flips to 'exhausted'

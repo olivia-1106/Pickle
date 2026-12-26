@@ -109,3 +109,10 @@
 - Set the GitHub repository description, homepage, and topics for discoverability.
 - The public GitHub Pages build remains in `localStorage` preview mode; submissions are not shared between visitors until Firebase live sync is configured and verified.
 - No open-source license has been selected yet.
+
+
+## 2026-12-26 Firebase Live Integration
+- Created Firebase project `pickle-invite-relay` on the Spark plan with no billing account or payment method; Analytics disabled.
+- Registered Web app `Pickle Invite Relay Pool`; enabled Anonymous Authentication; authorized `olivia-1106.github.io`.
+- Created the default Cloud Firestore database in Native/Standard, production/locked mode, `asia-east2` (Hong Kong).
+- Wired `src/firebaseConfig.js` and the pinned CDN loader in `src/firebaseLoader.js`; hardened Firestore rules so link creation requires a SHA-256-shaped document ID and a same-transaction cooldown-log write.

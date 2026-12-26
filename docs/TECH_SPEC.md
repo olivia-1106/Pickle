@@ -7,7 +7,7 @@
   - `subscribeLinks(onUpdate, onError)`
   - `submitLink(normalizedUrl, urlHash)`
   - `reportInvalid(urlHash)`
-  - 內建可立即驗證的 `localStorage` 預覽驅動與可插拔的 Firebase Firestore 驅動，透過設定檔切換，不改動 UI 與 i18n。
+  - 內建可立即驗證的 `localStorage` 預覽驅動與可插拔的 Firebase Firestore 驅動，生產站由 `src/firebaseConfig.js` 提供公開 Web 設定、`src/firebaseLoader.js` 載入固定版本 SDK；設定缺失時退回預覽驅動，不改動 UI 與 i18n。
 
 ## 2. 資料模型（Firestore）
 以正規化 URL 的 **SHA-256 hex** 作為 `links` 文件 ID（`urlHash`），利用 `create` 語意實現原子級防重複。
@@ -50,7 +50,7 @@
 - 「今日新增」依訪客本地當日 `00:00` 為基準比對 `createdAt.toDate()`。
 
 ## 5. 安全規則與防護邊界（`firestore.rules`）
-- `links/{urlHash}`：允許公開 `read`；`create` 需已匿名登入、欄位白名單、`url` 匹配 `^https://([a-z0-9-]+\.)*pickle\.com/i/[A-Za-z0-9_-]{1,64}(\?.*)?$`、`reportCount == 0`、`status == 'active'`、`createdAt == request.time`，且 `submitLogs/{uid}` 不存在或距今 ≥ 60 秒；`update` 僅限透過 Transaction 同時新建 `reports/{uid}` 且僅將 `reportCount` 遞增 `1`（達 `3` 時允許設為 `'exhausted'`）；禁止 `delete`。
+- `links/{urlHash}`：允許公開 `read`；`create` 需已匿名登入、欄位白名單、`url` 匹配 `^https://([a-z0-9-]+\.)*pickle\.com/i/[A-Za-z0-9_-]{1,64}(\?.*)?$`、`reportCount == 0`、`status == 'active'`、`createdAt == request.time`，且 `submitLogs/{uid}` 不存在或距今 ≥ 60 秒，且同一交易必須把 `submitLogs/{uid}.lastSubmittedAt` 更新為 `request.time`；文件 ID 必須為 64 位小寫 SHA-256 hex；`update` 僅限透過 Transaction 同時新建 `reports/{uid}` 且僅將 `reportCount` 遞增 `1`（達 `3` 時允許設為 `'exhausted'`）；禁止 `delete`。
 - `reports/{uid}`：僅本人可 `create`，禁止 `update` / `delete`。
 - `submitLogs/{uid}`：僅本人讀寫，強制 `lastSubmittedAt == request.time`。
 - **已知局限**：純前端 + 匿名登入無法徹底阻止有心人清除站點資料後取得新匿名 UID 繞過冷卻或回報上限。公開部署後若遭腳本灌水，V2 可導入 Firebase App Check。
