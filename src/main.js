@@ -859,10 +859,19 @@ function createPoolCardElement(doc, win, link, store, exhausted) {
  * Focus and scroll to the submit form (empty-pool CTA).
  */
 function focusSubmitForm(doc, win) {
+  let prefersReducedMotion = false;
+  try {
+    const mqWin = win && typeof win.matchMedia === 'function' ? win : globalThis;
+    prefersReducedMotion =
+      typeof mqWin.matchMedia === 'function' &&
+      Boolean(mqWin.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch {
+    prefersReducedMotion = false;
+  }
   const section = doc.getElementById('submit-section');
   if (section && typeof section.scrollIntoView === 'function') {
     try {
-      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      section.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
     } catch {
       // Ignore scroll errors in minimal DOM environments.
     }
@@ -1029,8 +1038,9 @@ export function renderPoolSection(
   const links = Array.isArray(state.pool.links) ? state.pool.links : [];
   const activeLinks = sortLinksNewestFirst(links.filter((link) => link && link.status === 'active'));
   const exhaustedLinks = sortLinksNewestFirst(links.filter((link) => link && link.status === 'exhausted'));
-  const latest = activeLinks[0] ?? null;
   const isLoading = Boolean(state.pool.loading && !state.pool.loaded && !state.pool.error);
+  // While loading (e.g. after retry), do not show a stale previous "latest" link.
+  const latest = isLoading ? null : (activeLinks[0] ?? null);
 
   renderLatestRelay(doc, win, latest, store, isLoading);
   renderPoolList(doc, win, activeLinks, store, {

@@ -27,7 +27,7 @@
 
 // 複製到 firebase-config.js 後，保留以下結構並填入你嘅 Firebase 專案設定：
 window.__PICKLE_FIREBASE_CONFIG__ = {
-  apiKey: 'YOUR_API_KEY',                    // 例如 "AIza..."（佔位，勿填真實值於本檔）
+  apiKey: 'YOUR_API_KEY',                    // 填入 Firebase Web API Key（佔位，勿填真實值於本檔）
   authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
   projectId: 'YOUR_PROJECT_ID',
   storageBucket: 'YOUR_PROJECT_ID.appspot.com',

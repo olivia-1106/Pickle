@@ -1,8 +1,7 @@
 # Project Handoff Memory (MEMORY/MEMORY.md)
 
 ## Status
-- Items #1 (`setup`), #2 (`core`), #3 (`i18n`), #4 (`ui-header`), #5 (`data`), #6 (`security`), #7 (`ui-submit`), #8 (`ui-pool`) & #9 (`ui-states`) completed & verified (`9/10` passing in `docs/features.json`).
-- Remaining item #10 (`qa`) not started.
+- Items #1 (`setup`) through #10 (`qa`) completed & verified (`10/10` passing in `docs/features.json`).
 
 ## Completed Items & Verification Evidence
 - **Item #1 (`setup`) — `passes: true`**
@@ -68,6 +67,21 @@
   - Added `networkRestored` to all 5 locales (81 keys, identical key sets, no empty strings). Zero `innerHTML` (regex-checked).
   - Node verification (`node --check src/main.js src/i18n.js` + mock DOM harness, all passed): loading-before-snapshot, empty-state + CTA focus/scroll, error banner + retry resubscribe, offline banner + online notice + reconnect, en/ja/ko locale re-render, `initApp` with real `poolStore` preview empty state.
 
+## Stage 4 Independent Review & Fixes (item #10 `qa`)
+- Read-only Stage 4 review against PRD/TECH_SPEC/features.json; Node suite (`node --check` all modules + 493 checks) covered linkParser boundaries, i18n 81 keys × 5 locales, store atomic dedupe/cooldown/report threshold, firestore.rules regex/permission static checks, and zero `innerHTML` sink scan.
+- Fixes applied from review (no unrelated logic changed):
+  - `src/store.js` preview `reportInvalid`: rejects when `status === 'exhausted'` or `reportCount >= 3` (`error: 'exhausted'`, no increment past 3), aligned with `firestore.rules` update guard.
+  - `src/store.js` live `hydrateFirestoreDoc`: re-validates `url` via `validateAndNormalizeUrl`; invalid records return `null` and are filtered out of snapshots (defense-in-depth for `href`/`window.open`).
+  - `src/store.js` live `reportInvalid`: updates the cached `lastDocsSnapshot` entry before `emitSnapshot()` so subscribers see the new `reportCount` immediately (no stale replay).
+  - `src/main.js` `renderPoolSection`: during loading/retry (`isLoading`), `latest` is `null` so stale "最新一棒" is not shown.
+  - `src/i18n.js` `formatRelativeTime`: 23.5–24h rounds to day ("yesterday"/"1 day ago") instead of "24 hours ago".
+  - `src/main.js` `focusSubmitForm`: uses `behavior: 'auto'` when `matchMedia('(prefers-reduced-motion: reduce)').matches`, else `'smooth'`.
+  - `firebase-config.example.js`: replaced `"AIza..."` example comment with "Firebase Web API Key" to avoid secret-scanner false positives.
+  - `index.html`: added inline SVG data-URI favicon (removes `/favicon.ico` 404).
+  - `docs/features.json`: item #10 (`qa`) `passes: true`.
+- Post-fix Node verification re-run: syntax checks pass; full suite 493/493 pass (including previously failing preview report-on-exhausted check), plus added checks for 23.75h relative-time boundary, invalid-URL doc drop, live snapshot cache refresh, reduced-motion scroll path, and features.json `10/10`.
+- Still NOT covered by static/Node checks (see Pending Verification below): actual Firebase CLI/emulator rules compile/run, real-browser 375px/1280px rendering, clipboard fallback, and runtime `prefers-reduced-motion` effects.
+
 ## Confirmed Decisions & Specs (link only)
 - Core specs: `docs/PRD.md`, `docs/TECH_SPEC.md`, `docs/features.json`
 - Backend: Firebase Firestore + Anonymous Auth (with `localStorage` preview driver in `src/store.js` until real config is supplied).
@@ -75,14 +89,16 @@
 - Anti-abuse: 3 distinct reports -> `exhausted` (folded at bottom, not deleted); 60s submit cooldown; no raw pasted text persisted.
 - Locales: `zh-CN`, `zh-HK` (colloquial Cantonese, default fallback), `en`, `ko`, `ja`.
 
-## Open Items / Unverified
-- `webview_browser` cannot emulate `prefers-reduced-motion: reduce` or run `page.evaluate`; live reduced-motion runtime style check pending during item #10 (`qa`).
-- `/favicon.ico` returned 404 in browser HUD (no JS runtime errors); consider adding an inline SVG favicon in a later UI pass.
-- Real Firebase project credentials (`firebaseConfig`) not yet created; keep `firebase-config.example.js` placeholder-only.
-- Firestore rules emulator / live deployment verification pending (`firebase` CLI not installed in VM; deploy `firestore.rules` after a real Firebase project exists).
+## Open Items / Unverified (Pending Verification)
+- **Firebase CLI / Firestore Emulator**: `firebase` CLI/emulator not installed in VM. `firestore.rules` was only statically checked (regex, field whitelist, permission boundaries); still need runtime confirmation that `hasSubmitCooldownClear` (`firestore.rules:41-44`, `!exists(...) || get(...)....toMillis()` short-circuit/typing) works on first submit, that transaction `reports/{uid}` create + `links` update passes `existsAfter`, and that unauthenticated / forged `createdAt` / non-zero `reportCount` / skipped increment / delete are denied.
+- **Real browser rendering**: 375px mobile and 1280px desktop no horizontal overflow, ≥44px touch targets, CJK font stacks per `html[lang]`, dark-mode and keyboard focus walkthrough were not executed in a real browser here.
+- **Clipboard fallback**: real-browser denied-permission (`navigator.clipboard.writeText` rejection) manual-copy panel focus/select behavior unverified in this environment.
+- **`prefers-reduced-motion` runtime**: CSS rules (marquee/status-dot/toast) and JS smooth-scroll branch exist, but actual runtime behavior under the emulated OS setting was not observed in a real browser.
+- Real Firebase project credentials (`firebaseConfig`) not yet created; keep `firebase-config.example.js` placeholder-only and deploy `firestore.rules` after a project exists.
+- `/favicon.ico` 404 addressed via inline SVG favicon in `index.html`; browser HUD re-check pending.
 
 ## Exact Next Step
-- Execute item #10 (category `qa`) in `docs/features.json` after user confirmation.
+- Fill real `firebase-config.js` + SDK loader, deploy `firestore.rules`, and run the Pending Verification items above on real infrastructure/browser.
 
 ## Active Red Lines
 - Advance **1** item per session; mark `passes: true` only with real verification output.

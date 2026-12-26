@@ -753,7 +753,13 @@ export function formatRelativeTime(timestamp, locale = DEFAULT_LOCALE, now = Dat
     unit = 'minute';
   } else if (absSeconds < 84600) {
     value = Math.round(diffSeconds / 3600);
-    unit = 'hour';
+    if (Math.abs(value) >= 24) {
+      // 23.5–24h would round to 24 hours; express it as a day instead ("yesterday"/"1 day ago").
+      value = Math.round(diffSeconds / 86400);
+      unit = 'day';
+    } else {
+      unit = 'hour';
+    }
   } else if (absSeconds < 604800) {
     value = Math.round(diffSeconds / 86400);
     unit = 'day';

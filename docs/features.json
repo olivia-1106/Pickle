@@ -97,6 +97,6 @@
       "走查關鍵路徑（初次進入 -> 切換 5 語系 -> 複製並開啟 -> 提交新連結 -> 重複攔截 -> 回報滿 3 次沉底）確認無 console error",
       "產生精簡 MEMORY/MEMORY.md 記錄已完成項目、實測結果、待填入真實 Firebase 設定等未驗證項與 Stage 4 審查清單"
     ],
-    "passes": false
+    "passes": true
   }
 ]

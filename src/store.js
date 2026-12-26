@@ -698,6 +698,18 @@ export function createPreviewDriver(options = {}) {
       }
       const linkReports = state.reports[validatedHash.urlHash];
 
+      // Align with firestore.rules: updates are refused once status is 'exhausted'
+      // or reportCount has reached the threshold (never increment past the cap).
+      if (record.status === 'exhausted' || record.reportCount >= exhaustedThreshold) {
+        return {
+          ok: false,
+          error: 'exhausted',
+          reportCount: record.reportCount,
+          status: 'exhausted',
+          message: 'This invite link is already marked as exhausted.',
+        };
+      }
+
       if (Object.hasOwn(linkReports, deviceId)) {
         return {
           ok: false,
@@ -870,6 +882,12 @@ export function createFirebaseDriver(firebaseConfig, options = {}) {
   }
 
   function hydrateFirestoreDoc(urlHash, data, uid) {
+    // Defense in depth: re-validate stored URLs so an unexpected non-pickle URL
+    // can never become an href / window.open target. Invalid docs are dropped.
+    const urlResult = validateAndNormalizeUrl(typeof data?.url === 'string' ? data.url : '');
+    if (!urlResult.ok) {
+      return null;
+    }
     const reportedSet = getReportedSet(uid);
     const reportCount = Number.isInteger(data?.reportCount) && data.reportCount >= 0 ? data.reportCount : 0;
     const status = reportCount >= exhaustedThreshold || data?.status === 'exhausted' ? 'exhausted' : 'active';
@@ -879,8 +897,8 @@ export function createFirebaseDriver(firebaseConfig, options = {}) {
     return {
       id: urlHash,
       urlHash,
-      url: typeof data?.url === 'string' ? data.url : '',
-      host: typeof data?.host === 'string' ? data.host : '',
+      url: urlResult.url,
+      host: typeof data?.host === 'string' && data.host ? data.host : urlResult.host,
       createdAt: createdAtMs !== null ? toTimestampLike(createdAtMs) : null,
       dayKey: typeof data?.dayKey === 'string' ? data.dayKey : (createdAtMs !== null ? toUtcDayKey(createdAtMs) : ''),
       reportCount,
@@ -896,6 +914,7 @@ export function createFirebaseDriver(firebaseConfig, options = {}) {
     }
     const items = lastDocsSnapshot
       .map((entry) => hydrateFirestoreDoc(entry.id, entry.data, cachedUid))
+      .filter(Boolean)
       .sort(compareLinksDesc)
       .slice(0, maxLinks);
 
@@ -1168,16 +1187,23 @@ export function createFirebaseDriver(firebaseConfig, options = {}) {
         });
 
         getReportedSet(uid).add(validatedHash.urlHash);
+        const updatedData = {
+          ...txResult.linkData,
+          reportCount: txResult.nextCount,
+          status: txResult.nextStatus,
+          lastReportedAt: toTimestampLike(nowMs),
+        };
         const updatedLink = hydrateFirestoreDoc(
           validatedHash.urlHash,
-          {
-            ...txResult.linkData,
-            reportCount: txResult.nextCount,
-            status: txResult.nextStatus,
-            lastReportedAt: toTimestampLike(nowMs),
-          },
+          updatedData,
           uid
         );
+        // Sync the local snapshot cache before re-emitting so subscribers see the
+        // new reportCount immediately instead of the stale pre-report value.
+        const cachedEntry = lastDocsSnapshot.find((entry) => entry.id === validatedHash.urlHash);
+        if (cachedEntry) {
+          cachedEntry.data = updatedData;
+        }
         emitSnapshot();
 
         return {
