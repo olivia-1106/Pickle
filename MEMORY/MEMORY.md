@@ -116,3 +116,5 @@
 - Registered Web app `Pickle Invite Relay Pool`; enabled Anonymous Authentication; authorized `olivia-1106.github.io`.
 - Created the default Cloud Firestore database in Native/Standard, production/locked mode, `asia-east2` (Hong Kong).
 - Wired `src/firebaseConfig.js` and the pinned CDN loader in `src/firebaseLoader.js`; hardened Firestore rules so link creation requires a SHA-256-shaped document ID and a same-transaction cooldown-log write.
+- End-to-end live test on 2026-12-26: submitted a clearly labelled test invite through GitHub Pages, saw `Live updates`, 60-second cooldown, one report, persistence after reload, and the same link/report count from a separate browser context. Test data is removed from Firestore after verification.
+- Live driver now persists reported-link hashes and the last submit timestamp in browser storage so reported/cooldown button states survive reload; Firestore rules remain authoritative.

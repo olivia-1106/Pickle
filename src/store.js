@@ -17,6 +17,7 @@ export const COOLDOWN_MS = 60_000;
 export const EXHAUSTED_THRESHOLD = 3;
 export const PREVIEW_STORAGE_KEY = 'pickle_pool_preview_state_v1';
 export const DEVICE_ID_STORAGE_KEY = 'pickle_pool_device_id_v1';
+export const LIVE_STATE_STORAGE_KEY = 'pickle_pool_live_state_v1';
 
 export const STORE_CONSTANTS = Object.freeze({
   MAX_LINKS,
@@ -24,6 +25,7 @@ export const STORE_CONSTANTS = Object.freeze({
   EXHAUSTED_THRESHOLD,
   PREVIEW_STORAGE_KEY,
   DEVICE_ID_STORAGE_KEY,
+  LIVE_STATE_STORAGE_KEY,
 });
 
 const SHA256_HEX_RE = /^[a-f0-9]{64}$/;
@@ -866,21 +868,57 @@ export function createFirebaseDriver(firebaseConfig, options = {}) {
     ? options.maxLinks
     : MAX_LINKS;
 
+  const storage = options.storage ?? (() => {
+    try {
+      return globalThis.localStorage ?? null;
+    } catch {
+      return null;
+    }
+  })();
+  const liveStateKey = typeof options.liveStateStorageKey === 'string' && options.liveStateStorageKey
+    ? options.liveStateStorageKey
+    : LIVE_STATE_STORAGE_KEY;
+
+  function loadLiveState() {
+    try {
+      const parsed = JSON.parse(storage?.getItem(liveStateKey) ?? 'null');
+      return {
+        reportedHashes: Array.isArray(parsed?.reportedHashes)
+          ? parsed.reportedHashes.filter((hash) => typeof hash === 'string' && SHA256_HEX_RE.test(hash)).slice(-500)
+          : [],
+        lastSubmittedAtMs: Number.isFinite(parsed?.lastSubmittedAtMs) ? parsed.lastSubmittedAtMs : null,
+      };
+    } catch {
+      return { reportedHashes: [], lastSubmittedAtMs: null };
+    }
+  }
+
+  const initialLiveState = loadLiveState();
   let initPromise = null;
   let cachedUid = null;
-  let lastSubmittedAtMs = null;
-  const reportedByUid = new Map();
+  let lastSubmittedAtMs = initialLiveState.lastSubmittedAtMs;
+  const reportedHashes = new Set(initialLiveState.reportedHashes);
   let lastDocsSnapshot = [];
   const subscribers = new Set();
 
-  function getReportedSet(uid) {
-    if (!uid) {
-      return new Set();
+  function saveLiveState() {
+    try {
+      storage?.setItem(liveStateKey, JSON.stringify({
+        reportedHashes: [...reportedHashes].slice(-500),
+        lastSubmittedAtMs,
+      }));
+    } catch {
+      // Firestore rules remain authoritative if browser storage is unavailable.
     }
-    if (!reportedByUid.has(uid)) {
-      reportedByUid.set(uid, new Set());
-    }
-    return reportedByUid.get(uid);
+  }
+
+  function getReportedSet() {
+    return reportedHashes;
+  }
+
+  function markReported(urlHash) {
+    reportedHashes.add(urlHash);
+    saveLiveState();
   }
 
   function hydrateFirestoreDoc(urlHash, data, uid) {
@@ -890,7 +928,7 @@ export function createFirebaseDriver(firebaseConfig, options = {}) {
     if (!urlResult.ok) {
       return null;
     }
-    const reportedSet = getReportedSet(uid);
+    const reportedSet = getReportedSet();
     const reportCount = Number.isInteger(data?.reportCount) && data.reportCount >= 0 ? data.reportCount : 0;
     const status = reportCount >= exhaustedThreshold || data?.status === 'exhausted' ? 'exhausted' : 'active';
     const createdAtMs = timestampToMs(data?.createdAt);
@@ -1165,7 +1203,7 @@ export function createFirebaseDriver(firebaseConfig, options = {}) {
 
           const reportSnap = await tx.get(reportRef);
           if (reportSnap.exists()) {
-            getReportedSet(uid).add(validatedHash.urlHash);
+            markReported(validatedHash.urlHash);
             throw createAbortError({
               ok: false,
               error: 'already_reported',
@@ -1188,7 +1226,7 @@ export function createFirebaseDriver(firebaseConfig, options = {}) {
           return { linkData, nextCount, nextStatus };
         });
 
-        getReportedSet(uid).add(validatedHash.urlHash);
+        markReported(validatedHash.urlHash);
         const updatedData = {
           ...txResult.linkData,
           reportCount: txResult.nextCount,
