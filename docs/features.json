@@ -1,0 +1,102 @@
+[
+  {
+    "category": "setup",
+    "description": "建立單頁專案目錄骨架（index.html、styles.css、src/ 模組目錄）、精簡 AGENTS.md 與 CSS 設計系統變數（含深淺色/間距/按鈕熱區 >= 44px、依 html[lang] 切換 CJK 字型堆疊與 prefers-reduced-motion 支援）。",
+    "steps": [
+      "檢查檔案結構包含 index.html、styles.css、src/ 下的模組佔位檔及小於 1.5 KB 的 AGENTS.md",
+      "在 375px 手機寬度與 1280px 桌面寬度下確認頁面無橫向溢出且主要按鈕點擊高度大於等於 44px",
+      "確認 CSS 已定義 zh-CN、zh-HK、en、ko、ja 對應 font-family 規則與 prefers-reduced-motion: reduce 停用跑馬燈動畫規則"
+    ],
+    "passes": false
+  },
+  {
+    "category": "core",
+    "description": "實作連結提取、嚴格校驗、正規化與 SHA-256 urlHash 計算模組（src/linkParser.js），支援 Https:// 大寫開頭、無協定 pickle.com/i/xxx、www.pickle.com 歸一化、追蹤參數清除、保留邀請碼大小寫及多語標點修剪。",
+    "steps": [
+      "驗證混合中/英/日/韓文案可正確抽出 Https://pickle.com/i/AbC_123，並輸出 canonical URL https://pickle.com/i/AbC_123（保留 AbC_123 大小寫）",
+      "驗證 evil-pickle.com/i/abc、pickle.com.evil.com/i/abc、javascript:alert(1)、https://pickle.com/ 與 https://pickle.com/i/ 均被拒絕",
+      "驗證含尾端斜線、#hash 或 ?utm_source=x 的同一連結產生完全相同的 SHA-256 urlHash；多條連結時正確回傳第一條有效連結與總偵測數量"
+    ],
+    "passes": false
+  },
+  {
+    "category": "i18n",
+    "description": "建立 5 語系完整字典（zh-CN、zh-HK 地道粵語口語、en、ko、ja）與語系偵測/相對時間模組（src/i18n.js），遵循 ?lang= > localStorage > navigator.languages > 預設 zh-HK 優先序。",
+    "steps": [
+      "自動比對 5 組語系字典的鍵值集合，確認無任何缺漏鍵或空字串",
+      "測試 ?lang=ja、localStorage 覆寫、模擬 navigator.languages 為 ['zh-TW']（應映射至 zh-HK）與 ['fr-FR']（應兜底至 zh-HK）均回傳預期語系",
+      "測試相對時間函數（剛剛、幾分鐘前、數小時前、昨天）在 5 種語系皆自然正確，且 zh-HK 符合粵語口語風格"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui-header",
+    "description": "實作頁首（品牌名稱、5 語系切換選單並同步 html[lang] 與 document.title、「分享本頁」複製按鈕）、Hero 區即時統計卡片（可用連結數、今日新增、即時更新燈號）與跑馬燈列。",
+    "steps": [
+      "切換 5 種語言時，頁首、Hero 標題、統計標籤、跑馬燈文案、html[lang] 與 document.title 立即同步更新且重新整理後保留偏好",
+      "點擊「分享本頁」成功複製當前網址並顯示對應語系 Toast；在剪貼簿 API 不可用時提供手動選取備援",
+      "確認跑馬燈在開啟系統減少動態效果（prefers-reduced-motion）時停止自動捲動"
+    ],
+    "passes": false
+  },
+  {
+    "category": "data",
+    "description": "實作 poolStore 資料適配層（src/store.js），統一封裝 subscribeLinks（最新 100 筆）、submitLink（原子去重 + 60 秒冷卻）與 reportInvalid（單裝置限 1 次，滿 3 次轉 exhausted），內建可立即實測的 localStorage 預覽驅動與可插拔的 Firebase Firestore + Anonymous Auth 驅動。",
+    "steps": [
+      "在預覽模式下驗證新增連結後即時觸發訂閱更新、重複 urlHash 回傳 duplicate 錯誤且不覆蓋原紀錄",
+      "驗證成功提交後 60 秒內再次提交回傳 cooldown 錯誤並帶剩餘秒數",
+      "驗證同一裝置對同連結只能回報 1 次；模擬 3 個不同裝置回報後，該連結狀態自動轉為 exhausted 並保留原記錄不刪除"
+    ],
+    "passes": false
+  },
+  {
+    "category": "security",
+    "description": "撰寫 Firebase 部署所需之 firestore.rules（欄位白名單、/i/<code> 正則校驗、禁止重複 create、單 UID 限回報 1 次、reportCount 滿 3 轉 exhausted、60 秒冷卻、禁止 delete）與不含真實密鑰的 firebase-config.example.js 及切換說明。",
+    "steps": [
+      "核對 firestore.rules 對 url 的正則完全匹配 https://([a-z0-9-]+\\.)*pickle\\.com/i/[A-Za-z0-9_-]{1,64}(\\?.*)?$",
+      "確認規則拒絕未登入寫入、非 0 初始 reportCount、偽造 createdAt、任意跳號累加 reportCount 與所有 delete 操作",
+      "確認 repo 內 firebase-config.example.js 僅含欄位結構佔位說明，無任何硬編碼真實密鑰"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui-submit",
+    "description": "實作智慧提取與提交區（多行貼上框、即時辨識預覽、偵測多條連結提示、重複/無效格式錯誤提示、60 秒冷卻按鈕倒數、成功後清空輸入框且不保存完整原始文案）。",
+    "steps": [
+      "貼上含姓名、電話與 https://pickle.com/i/DemoCode1 的文案，確認預覽僅顯示正規化連結且提交後資料庫與 localStorage 均找不到原始姓名或電話",
+      "貼上已存在的連結確認顯示重複提示且原紀錄置頂時間不變；貼上非 pickle.com/i/ 連結時阻止送出並顯示錯誤訊息",
+      "提交成功後確認輸入框立即清空、新連結立即出現在池子頂端、提交按鈕進入 60 秒倒數禁用狀態"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui-pool",
+    "description": "實作「最新一棒」重點卡片、可用連結池清單與「疑似已滿（>= 3 次回報）」底部摺疊區，含「複製」、「複製並開啟」（noopener noreferrer）、剪貼簿失敗手動備援框與「回報已滿/失效」狀態同步。",
+    "steps": [
+      "確認最新一棒卡片自動綁定 active 區時間最新的一筆，且所有外連皆含 target=_blank 與 rel='noopener noreferrer'",
+      "點擊「回報已滿/失效」後按鈕變為已回報並禁用；當連結達 3 次回報時自動從可用區淡出並移入底部摺疊區，最新一棒自動遞補下一條 active 連結",
+      "模擬 navigator.clipboard 拒絕權限，驗證點擊複製仍會顯示可手動選取複製的備援文字框"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui-states",
+    "description": "補齊載入中、空池引導、網路錯誤可重試三種狀態視圖，以及 3 步驟接力教學區、接力須知區、頁尾免責說明與 Toast 通知元件，並確保所有動態文字皆以 textContent 寫入防 XSS。",
+    "steps": [
+      "分別觸發 loading、empty、error 三種模擬狀態，確認畫面完整呈現對應 5 語系提示，且 error 狀態點擊「重試」可重新呼叫訂閱",
+      "檢查 3 步驟教學、接力須知與頁尾「複製本頁連結」在 5 語系皆排版正常",
+      "檢查全站程式碼無將使用者輸入或 URL 拼接進 innerHTML 的高風險寫法"
+    ],
+    "passes": false
+  },
+  {
+    "category": "qa",
+    "description": "執行端對端整合驗收（連結邊界、XSS payload、5 語系完整性、375px/1280px RWD 與鍵盤無障礙聚焦），並產出 MEMORY/MEMORY.md 交接摘要與 Stage 4 獨立上下文審查提示。",
+    "steps": [
+      "使用包含 <script>alert(1)</script> 與偽造域名的測試文案走完整提取/提交/顯示流程，確認無腳本執行且拒絕非法輸入",
+      "走查關鍵路徑（初次進入 -> 切換 5 語系 -> 複製並開啟 -> 提交新連結 -> 重複攔截 -> 回報滿 3 次沉底）確認無 console error",
+      "產生精簡 MEMORY/MEMORY.md 記錄已完成項目、實測結果、待填入真實 Firebase 設定等未驗證項與 Stage 4 審查清單"
+    ],
+    "passes": false
+  }
+]
