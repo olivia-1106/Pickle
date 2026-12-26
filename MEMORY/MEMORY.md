@@ -1,8 +1,8 @@
 # Project Handoff Memory (MEMORY/MEMORY.md)
 
 ## Status
-- Items #1 (`setup`), #2 (`core`), #3 (`i18n`), #4 (`ui-header`) & #5 (`data`) completed & verified (`5/10` passing in `docs/features.json`).
-- Remaining items #6–#10 not started.
+- Items #1 (`setup`), #2 (`core`), #3 (`i18n`), #4 (`ui-header`), #5 (`data`) & #6 (`security`) completed & verified (`6/10` passing in `docs/features.json`).
+- Remaining items #7–#10 not started.
 
 ## Completed Items & Verification Evidence
 - **Item #1 (`setup`) — `passes: true`**
@@ -41,6 +41,11 @@
   - Node verification (`node --check src/store.js` + Node ESM tests, exit 0): all **9/9** suites passed (auto-fallback for missing/placeholder config or missing SDK; atomic `duplicate` check without overwrite; 60s `cooldown` boundaries + `remainingSeconds`; single report/device + 3 distinct reports → `exhausted` retained; 100-link cap with dedup retained for older hashes; corrupted JSON & quota errors; cross-tab `storage` listener lifecycle; mocked Firebase Firestore + Anonymous Auth transaction driver).
   - No real Firebase credentials or unverified CDN URLs hardcoded (`firebaseModules` / `firebaseLoader` are injectable).
 
+- **Item #6 (`security`: `firestore.rules`, `firebase-config.example.js`) — `passes: true`**
+  - Created `firestore.rules` (rules v2) per `docs/TECH_SPEC.md` §5: `links/{urlHash}` public read; create requires signed-in auth, 7-field whitelist (`url, host, createdAt, dayKey, reportCount, status, lastReportedAt`), `url` regex, host/dayKey patterns, `reportCount == 0`, `status == 'active'`, `createdAt == request.time`, `lastReportedAt == null`, and `submitLogs/{uid}` missing or `lastSubmittedAt + 60000ms <= request.time`; update only with `affectedKeys().hasOnly(['reportCount','status','lastReportedAt'])`, `reportCount == resource.data.reportCount + 1`, `<= 3`, status `exhausted` only at 3, `lastReportedAt == request.time`, and `reports/{uid}` absent before + `existsAfter`; delete denied. `reports/{uid}` owner-only read/create (`createdAt == request.time`, parent link exists), update/delete denied. `submitLogs/{uid}` owner-only read/create/update with `lastSubmittedAt == request.time`, delete denied.
+  - Created `firebase-config.example.js`: placeholder structure + switch instructions (`window.__PICKLE_FIREBASE_CONFIG__`, copy to gitignored `firebase-config.js`, enable Anonymous Auth, deploy rules, inject SDK loader).
+  - Verification (Node, exit 0): rules URL regex literal equals spec `^https://([a-z0-9-]+\\.)*pickle\\.com/i/[A-Za-z0-9_-]{1,64}(\\?.*)?$`; after rules string unescape, 4 valid URLs accepted and 8 invalid URL cases rejected; all required guards present; `reports`/`submitLogs` delete rules are `false`; `docs/features.json` valid JSON with `security` passes `true`; `node --check firebase-config.example.js` OK and no `AIza...`-style key present. Firebase CLI/emulator not available in VM, so rules were not compiled/run in the emulator.
+
 ## Confirmed Decisions & Specs (link only)
 - Core specs: `docs/PRD.md`, `docs/TECH_SPEC.md`, `docs/features.json`
 - Backend: Firebase Firestore + Anonymous Auth (with `localStorage` preview driver in `src/store.js` until real config is supplied).
@@ -52,10 +57,10 @@
 - `webview_browser` cannot emulate `prefers-reduced-motion: reduce` or run `page.evaluate`; live reduced-motion runtime style check pending during item #10 (`qa`).
 - `/favicon.ico` returned 404 in browser HUD (no JS runtime errors); consider adding an inline SVG favicon in a later UI pass.
 - Real Firebase project credentials (`firebaseConfig`) not yet created; keep `firebase-config.example.js` placeholder-only.
-- Firestore rules emulator / live deployment verification pending after implementation.
+- Firestore rules emulator / live deployment verification pending (`firebase` CLI not installed in VM; deploy `firestore.rules` after a real Firebase project exists).
 
 ## Exact Next Step
-- Execute item #6 (index `5`, category `security`: `firestore.rules` & `firebase-config.example.js`) in `docs/features.json` only, after user confirmation.
+- Execute item #7 (category `ui-submit`) in `docs/features.json` after user confirmation.
 
 ## Active Red Lines
 - Advance **1** item per session; mark `passes: true` only with real verification output.

@@ -1,0 +1,115 @@
+rules_version = '2';
+
+// Pickle invite link relay pool — Firestore security rules.
+// Contract: docs/TECH_SPEC.md §5.
+// Collections:
+//   links/{urlHash}                         (public read; whitelisted create; report-limited update; no delete)
+//   links/{urlHash}/reports/{uid}           (owner-only create/read; no update/delete)
+//   submitLogs/{uid}                        (owner-only read/write; lastSubmittedAt == request.time; no delete)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Canonical https://...pickle.com/i/<code> invite URL (wildcard subdomains allowed).
+    function isValidInviteUrl(value) {
+      return value is string
+        && value.matches('^https://([a-z0-9-]+\\.)*pickle\\.com/i/[A-Za-z0-9_-]{1,64}(\\?.*)?$');
+    }
+
+    function isValidHost(value) {
+      return value is string
+        && value.matches('^([a-z0-9-]+\\.)*pickle\\.com$');
+    }
+
+    function isValidDayKey(value) {
+      return value is string
+        && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function submitLogRef(uid) {
+      return /databases/$(database)/documents/submitLogs/$(uid);
+    }
+
+    function hasSubmitCooldownClear(uid) {
+      return !exists(submitLogRef(uid))
+        || get(submitLogRef(uid)).data.lastSubmittedAt.toMillis() + 60000 <= request.time.toMillis();
+    }
+
+    match /links/{urlHash} {
+      // Pool is public read.
+      allow read: if true;
+
+      // Create: signed-in anonymous user, strict schema whitelist, regex-validated URL,
+      // server-timestamped createdAt, zero reports, active status, and 60s per-UID cooldown.
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+             'url', 'host', 'createdAt', 'dayKey', 'reportCount', 'status', 'lastReportedAt'
+           ])
+        && request.resource.data.keys().hasAll([
+             'url', 'host', 'createdAt', 'dayKey', 'reportCount', 'status', 'lastReportedAt'
+           ])
+        && isValidInviteUrl(request.resource.data.url)
+        && isValidHost(request.resource.data.host)
+        && isValidDayKey(request.resource.data.dayKey)
+        && request.resource.data.reportCount is int
+        && request.resource.data.reportCount == 0
+        && request.resource.data.status == 'active'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.lastReportedAt == null
+        && hasSubmitCooldownClear(request.auth.uid);
+
+      // Update: only as part of creating this reporter's own reports/{uid} doc in the same
+      // transaction; reportCount increments by exactly 1 (max 3); status flips to 'exhausted'
+      // at 3 reports; every other field is immutable.
+      allow update: if isSignedIn()
+        && resource.data.status == 'active'
+        && resource.data.reportCount is int
+        && resource.data.reportCount < 3
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['reportCount', 'status', 'lastReportedAt'])
+        && request.resource.data.reportCount is int
+        && request.resource.data.reportCount == resource.data.reportCount + 1
+        && request.resource.data.reportCount <= 3
+        && request.resource.data.status == (request.resource.data.reportCount >= 3 ? 'exhausted' : 'active')
+        && request.resource.data.lastReportedAt == request.time
+        && !exists(/databases/$(database)/documents/links/$(urlHash)/reports/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/links/$(urlHash)/reports/$(request.auth.uid));
+
+      // Never delete link records (exhausted links stay for history/audit).
+      allow delete: if false;
+
+      // One report per anonymous UID per link; owner-only create & read; no update/delete.
+      match /reports/{uid} {
+        allow read: if isOwner(uid);
+
+        allow create: if isOwner(uid)
+          && exists(/databases/$(database)/documents/links/$(urlHash))
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.keys().hasAll(['createdAt'])
+          && request.resource.data.createdAt == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Per-UID submit cooldown log: owner-only access; timestamp always server time; no delete.
+    match /submitLogs/{uid} {
+      allow read: if isOwner(uid);
+
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['lastSubmittedAt'])
+        && request.resource.data.keys().hasAll(['lastSubmittedAt'])
+        && request.resource.data.lastSubmittedAt == request.time;
+
+      allow delete: if false;
+    }
+  }
+}

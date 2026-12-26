@@ -57,7 +57,7 @@
       "確認規則拒絕未登入寫入、非 0 初始 reportCount、偽造 createdAt、任意跳號累加 reportCount 與所有 delete 操作",
       "確認 repo 內 firebase-config.example.js 僅含欄位結構佔位說明，無任何硬編碼真實密鑰"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui-submit",
