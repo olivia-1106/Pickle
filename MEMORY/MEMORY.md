@@ -103,3 +103,9 @@
 ## Active Red Lines
 - Advance **1** item per session; mark `passes: true` only with real verification output.
 - Update this file before ending each session. Do not auto-commit, push, or deploy.
+
+## 2026-12-26 Repository Facade
+- Added `README.md` with the product overview, five-locale summary, privacy/safety notes, Firebase setup outline, and an explicit preview-mode warning.
+- Set the GitHub repository description, homepage, and topics for discoverability.
+- The public GitHub Pages build remains in `localStorage` preview mode; submissions are not shared between visitors until Firebase live sync is configured and verified.
+- No open-source license has been selected yet.
