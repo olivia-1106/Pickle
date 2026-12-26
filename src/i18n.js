@@ -183,6 +183,7 @@ export const MESSAGES = Object.freeze({
     latestEmpty: '暫時未有可用嘅最新一棒，歡迎貼上第一條連結！',
 
     copyBtn: '複製',
+    openBtn: '開啟',
     copyAndOpen: '複製並開啟',
     toastCopied: '連結已複製喇！',
     toastCopiedOpening: '複製咗喇，幫你開緊註冊頁…',
@@ -276,6 +277,7 @@ export const MESSAGES = Object.freeze({
     latestEmpty: '暂无可用的最新一棒，欢迎提交第一条链接！',
 
     copyBtn: '复制',
+    openBtn: '打开',
     copyAndOpen: '复制并打开',
     toastCopied: '链接已复制！',
     toastCopiedOpening: '链接已复制，正在打开注册…',
@@ -369,6 +371,7 @@ export const MESSAGES = Object.freeze({
     latestEmpty: 'No active links yet — be the first to share one!',
 
     copyBtn: 'Copy',
+    openBtn: 'Open',
     copyAndOpen: 'Copy & Open',
     toastCopied: 'Link copied!',
     toastCopiedOpening: 'Copied! Opening sign-up…',
@@ -462,6 +465,7 @@ export const MESSAGES = Object.freeze({
     latestEmpty: '아직 등록된 링크가 없어요. 첫 번째 링크를 공유해 주세요!',
 
     copyBtn: '복사',
+    openBtn: '열기',
     copyAndOpen: '복사하고 열기',
     toastCopied: '링크를 복사했어요!',
     toastCopiedOpening: '복사했어요! 가입 페이지를 여는 중…',
@@ -555,6 +559,7 @@ export const MESSAGES = Object.freeze({
     latestEmpty: '現在利用できるリンクがありません。最初のリンクを共有してください！',
 
     copyBtn: 'コピー',
+    openBtn: '開く',
     copyAndOpen: 'コピーして開く',
     toastCopied: 'リンクをコピーしました！',
     toastCopiedOpening: 'コピーしました。登録ページを開いています…',

@@ -1,8 +1,8 @@
 # Project Handoff Memory (MEMORY/MEMORY.md)
 
 ## Status
-- Items #1 (`setup`), #2 (`core`), #3 (`i18n`), #4 (`ui-header`), #5 (`data`), #6 (`security`) & #7 (`ui-submit`) completed & verified (`7/10` passing in `docs/features.json`).
-- Remaining items #8–#10 not started.
+- Items #1 (`setup`), #2 (`core`), #3 (`i18n`), #4 (`ui-header`), #5 (`data`), #6 (`security`), #7 (`ui-submit`) & #8 (`ui-pool`) completed & verified (`8/10` passing in `docs/features.json`).
+- Remaining items #9–#10 not started.
 
 ## Completed Items & Verification Evidence
 - **Item #1 (`setup`) — `passes: true`**
@@ -52,6 +52,15 @@
   - `applyLocaleToDom` re-renders `#submit-btn` and `#submit-feedback` live on locale change. Zero `innerHTML`/`insertAdjacentHTML` usage (checked by regex).
   - Node verification (`node --check src/main.js` + mock DOM harness, all passed): live parse privacy (name/phone absent), success reset + countdown + re-enable, multi-link notice (`偵測到 2 條有效連結…`), invalid/empty blocked, duplicate without cooldown reset, 42s cooldown error + en/ja/zh-HK re-render, in-flight double-click guard, generic error, real `poolStore` preview submit (`冷卻中（60 秒）`, raw phone not persisted), `initApp` locale sync. No item #8/#9 pool/report logic added.
 
+- **Item #8 (`ui-pool`: `src/main.js`, `src/i18n.js` +new `openBtn`, `styles.css`) — `passes: true`**
+  - `initPoolSection` subscribes `poolStore.subscribeLinks` (called from `initApp`), stores latest snapshot in `state.pool.links`, syncs Hero stats (`active` count, local-day `today` count, `live`/`preview`/`error` lamp) and marquee item 1 (`latestTitle：url`).
+  - Latest relay: newest `active` link with relative time (`formatRelativeTime`), copy + copy-and-open (`win.open(..., '_blank', 'noopener,noreferrer')`) via `copyTextWithFallback`; buttons disabled when empty.
+  - Active pool: cards with URL, relative time, report count, copy button, safe `<a target="_blank" rel="noopener noreferrer">` open link, and report button (disabled + `reportedBtn` when `reportedByMe`).
+  - Exhausted section (`<details>` stays closed): records with `exhaustedBadge` + count, summary `exhaustedSectionTitle`, never deleted.
+  - Report button calls `poolStore.reportInvalid(urlHash)`; toasts for success, `already_reported`, exhausted, and error; UI updates through the realtime subscription.
+  - `applyLocaleToDom` re-renders latest/pool/exhausted/hero/marquee live across all 5 locales. Zero `innerHTML` (regex-checked).
+  - Node verification (`node --check src/main.js src/i18n.js` + mock DOM harness, all passed): i18n parity 80 keys × 5 locales; empty snapshot placeholders + live lamp; populated snapshot (latest, hero 2/2, marquee, safe anchors ×3, copy/open, report -> exhausted + latest fallback, summary counts); `already_reported` toast + preview lamp; en/ja/ko/zh-CN/zh-HK button/summary/meta re-render; `initApp` with real `poolStore` preview driver. Item #9 empty/error/retry state views not implemented.
+
 ## Confirmed Decisions & Specs (link only)
 - Core specs: `docs/PRD.md`, `docs/TECH_SPEC.md`, `docs/features.json`
 - Backend: Firebase Firestore + Anonymous Auth (with `localStorage` preview driver in `src/store.js` until real config is supplied).
@@ -66,7 +75,7 @@
 - Firestore rules emulator / live deployment verification pending (`firebase` CLI not installed in VM; deploy `firestore.rules` after a real Firebase project exists).
 
 ## Exact Next Step
-- Execute item #8 (category `ui-pool`) in `docs/features.json` after user confirmation.
+- Execute item #9 (category `ui-states`) in `docs/features.json` after user confirmation.
 
 ## Active Red Lines
 - Advance **1** item per session; mark `passes: true` only with real verification output.

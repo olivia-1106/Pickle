@@ -5,11 +5,14 @@
  * Item #7 (ui-submit): live invite-link extraction preview, multi-link notice,
  * poolStore.submitLink wiring, duplicate/cooldown/invalid/error feedback, and
  * 60-second cooldown countdown on the submit button.
+ * Item #8 (ui-pool): poolStore.subscribeLinks wiring, Hero stats + marquee sync,
+ * Latest relay card, active pool list with report action, and collapsed
+ * exhausted section (reportInvalid wiring).
  *
  * Security invariant: all dynamic text is written via textContent / value only.
  * Never interpolate user input or URLs into innerHTML.
  * Raw pasted text is never stored or persisted; only normalized URL + urlHash live in memory.
- * Note: pool list / report UI belongs to docs/features.json items #8–#9.
+ * Note: full empty/error/retry state views belong to docs/features.json item #9.
  */
 
 import {
@@ -19,6 +22,7 @@ import {
   detectLocale,
   saveLocale,
   t,
+  formatRelativeTime,
   applyDocumentLocale,
 } from './i18n.js';
 import { parseInviteMessage } from './linkParser.js';
@@ -60,6 +64,16 @@ const state = {
     parseSeq: 0,
     // { kind: 'preview', url, variant } | { kind: 'message', key, params, variant } | null
     feedback: null,
+  },
+  // Pool UI state (item #8).
+  pool: {
+    links: [],
+    statusMode: 'connecting',
+    unsubscribe: null,
+    tickTimerId: null,
+    doc: null,
+    win: null,
+    store: null,
   },
 };
 
@@ -229,6 +243,9 @@ export function applyLocaleToDom(locale, doc = globalThis.document) {
   // Footer
   setText(doc, 'footer-disclaimer', t(activeLocale, 'footerDisclaimer'));
   setText(doc, 'footer-share-btn', t(activeLocale, 'footerShareBtn'));
+
+  // Re-render pool lists, latest relay, hero stats and marquee with the new locale.
+  renderPoolSection(doc);
 
   // Refresh open manual copy fallback label/button if currently visible
   if (state.manualCopyValue !== null) {
@@ -576,6 +593,422 @@ export function initSubmitSection(doc = globalThis.document, win = globalThis.wi
 }
 
 /**
+ * Convert poolStore timestamp-like values (Timestamp, {seconds}, number, Date, string) to ms.
+ *
+ * @param {unknown} value
+ * @returns {number | null}
+ */
+function timestampToMs(value) {
+  if (value === null || value === undefined) return null;
+  if (value instanceof Date) {
+    const ms = value.getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  if (typeof value === 'object') {
+    if (typeof value.toMillis === 'function') {
+      const ms = value.toMillis();
+      return Number.isFinite(ms) ? ms : null;
+    }
+    if (typeof value.toDate === 'function') {
+      const date = value.toDate();
+      const ms = date instanceof Date ? date.getTime() : NaN;
+      return Number.isFinite(ms) ? ms : null;
+    }
+    if (typeof value.seconds === 'number' && Number.isFinite(value.seconds)) {
+      const nanos = typeof value.nanoseconds === 'number' && Number.isFinite(value.nanoseconds)
+        ? value.nanoseconds
+        : 0;
+      return value.seconds * 1000 + Math.floor(nanos / 1e6);
+    }
+  }
+  return null;
+}
+
+function sortLinksNewestFirst(links) {
+  return [...links].sort((a, b) => (timestampToMs(b?.createdAt) ?? 0) - (timestampToMs(a?.createdAt) ?? 0));
+}
+
+function countLinksCreatedToday(links, nowMs = Date.now()) {
+  const start = new Date(nowMs);
+  start.setHours(0, 0, 0, 0);
+  const startMs = start.getTime();
+  const endMs = startMs + 86400000;
+  let count = 0;
+  for (const link of links) {
+    const ms = timestampToMs(link?.createdAt);
+    if (ms !== null && ms >= startMs && ms < endMs) count += 1;
+  }
+  return count;
+}
+
+function createButtonElement(doc, { id, className, text, onClick, disabled }) {
+  const btn = doc.createElement('button');
+  btn.type = 'button';
+  if (id) {
+    btn.id = id;
+    btn.setAttribute('id', id);
+  }
+  btn.className = className;
+  btn.textContent = text;
+  btn.disabled = Boolean(disabled);
+  if (typeof onClick === 'function' && !disabled) {
+    btn.addEventListener('click', onClick);
+  }
+  return btn;
+}
+
+/**
+ * Build an external link with target="_blank" and rel="noopener noreferrer" (safe DOM APIs only).
+ */
+function createExternalLinkElement(doc, href, text, className) {
+  const link = doc.createElement('a');
+  link.className = className;
+  link.setAttribute('href', href);
+  link.href = href;
+  link.setAttribute('target', '_blank');
+  link.target = '_blank';
+  link.setAttribute('rel', 'noopener noreferrer');
+  link.rel = 'noopener noreferrer';
+  link.textContent = text;
+  return link;
+}
+
+function copyLinkToClipboard(doc, win, url, copySuccessKey) {
+  return copyTextWithFallback(url, {
+    clipboard: win?.navigator?.clipboard,
+    doc,
+    successMessage: t(state.locale, copySuccessKey),
+  });
+}
+
+/**
+ * Report an invalid/full link via poolStore and show localized feedback.
+ * Visual updates arrive through the subscribeLinks subscription.
+ */
+async function handleReportClick(urlHash, doc, win, store) {
+  const activeStore = store ?? state.pool.store ?? poolStore;
+  let result;
+  try {
+    result = await activeStore.reportInvalid(urlHash);
+  } catch {
+    result = { ok: false, error: 'generic' };
+  }
+
+  if (result && result.ok) {
+    if (result.exhausted) {
+      showToast(t(state.locale, 'reportExhausted'), 'warning', doc);
+    } else {
+      showToast(t(state.locale, 'reportSuccess'), 'success', doc);
+    }
+    return;
+  }
+
+  const error = result?.error;
+  if (error === 'already_reported') {
+    showToast(t(state.locale, 'reportDuplicate'), 'warning', doc);
+  } else {
+    showToast(t(state.locale, 'reportError'), 'error', doc);
+  }
+}
+
+/**
+ * Render the "Latest relay" section (latest active link + copy/open actions).
+ */
+function renderLatestRelay(doc, win, latest, store) {
+  const slot = doc.getElementById('latest-relay-slot');
+  if (!slot) return;
+  slot.replaceChildren();
+
+  if (!latest) {
+    const placeholder = doc.createElement('p');
+    placeholder.id = 'latest-relay-placeholder';
+    placeholder.className = 'muted-text';
+    placeholder.textContent = t(state.locale, 'latestEmpty');
+    slot.appendChild(placeholder);
+
+    const row = doc.createElement('div');
+    row.className = 'action-row';
+    row.appendChild(createButtonElement(doc, {
+      id: 'latest-copy-open-btn',
+      className: 'btn btn-primary',
+      text: t(state.locale, 'copyAndOpen'),
+      disabled: true,
+    }));
+    row.appendChild(createButtonElement(doc, {
+      id: 'latest-copy-btn',
+      className: 'btn btn-secondary',
+      text: t(state.locale, 'copyBtn'),
+      disabled: true,
+    }));
+    slot.appendChild(row);
+    return;
+  }
+
+  const urlEl = doc.createElement('p');
+  urlEl.id = 'latest-relay-placeholder';
+  urlEl.className = 'pool-url latest-url';
+  urlEl.textContent = latest.url;
+  slot.appendChild(urlEl);
+
+  const meta = doc.createElement('p');
+  meta.id = 'latest-relay-meta';
+  meta.className = 'muted-text link-meta';
+  const metaParts = [
+    t(state.locale, 'latestBadge'),
+    formatRelativeTime(latest.createdAt, state.locale),
+  ];
+  if (Number.isInteger(latest.reportCount) && latest.reportCount > 0) {
+    metaParts.push(t(state.locale, 'reportCountLabel', { count: latest.reportCount }));
+  }
+  meta.textContent = metaParts.filter(Boolean).join(' · ');
+  slot.appendChild(meta);
+
+  const row = doc.createElement('div');
+  row.className = 'action-row';
+  row.appendChild(createButtonElement(doc, {
+    id: 'latest-copy-open-btn',
+    className: 'btn btn-primary',
+    text: t(state.locale, 'copyAndOpen'),
+    onClick: () => {
+      if (win && typeof win.open === 'function') {
+        try {
+          win.open(latest.url, '_blank', 'noopener,noreferrer');
+        } catch {
+          // Ignore popup failures; copying still succeeds.
+        }
+      }
+      copyLinkToClipboard(doc, win, latest.url, 'toastCopiedOpening');
+    },
+  }));
+  row.appendChild(createButtonElement(doc, {
+    id: 'latest-copy-btn',
+    className: 'btn btn-secondary',
+    text: t(state.locale, 'copyBtn'),
+    onClick: () => {
+      copyLinkToClipboard(doc, win, latest.url, 'toastCopied');
+    },
+  }));
+  slot.appendChild(row);
+}
+
+/**
+ * Build one pool card (active or exhausted) using DOM APIs only.
+ */
+function createPoolCardElement(doc, win, link, store, exhausted) {
+  const item = doc.createElement('li');
+  item.className = exhausted ? 'pool-item is-exhausted' : 'pool-item';
+  if (link.urlHash) item.setAttribute('data-url-hash', link.urlHash);
+
+  const urlEl = doc.createElement('p');
+  urlEl.className = 'pool-url';
+  urlEl.textContent = link.url;
+  item.appendChild(urlEl);
+
+  const meta = doc.createElement('p');
+  meta.className = 'muted-text link-meta';
+  const metaParts = [formatRelativeTime(link.createdAt, state.locale)];
+  if (exhausted) {
+    metaParts.push(t(state.locale, 'exhaustedBadge'));
+  }
+  if (Number.isInteger(link.reportCount) && link.reportCount > 0) {
+    metaParts.push(t(state.locale, 'reportCountLabel', { count: link.reportCount }));
+  }
+  meta.textContent = metaParts.filter(Boolean).join(' · ');
+  item.appendChild(meta);
+
+  const row = doc.createElement('div');
+  row.className = 'action-row';
+  row.appendChild(createButtonElement(doc, {
+    className: 'btn btn-secondary btn-copy',
+    text: t(state.locale, 'copyBtn'),
+    onClick: () => {
+      copyLinkToClipboard(doc, win, link.url, 'toastCopied');
+    },
+  }));
+  row.appendChild(createExternalLinkElement(doc, link.url, t(state.locale, 'openBtn'), 'btn btn-secondary btn-open'));
+
+  if (!exhausted) {
+    const reported = Boolean(link.reportedByMe);
+    row.appendChild(createButtonElement(doc, {
+      className: 'btn btn-secondary btn-report',
+      text: reported ? t(state.locale, 'reportedBtn') : t(state.locale, 'reportBtn'),
+      disabled: reported,
+      onClick: () => {
+        handleReportClick(link.urlHash, doc, win, store);
+      },
+    }));
+  }
+
+  item.appendChild(row);
+  return item;
+}
+
+/**
+ * Render the active pool list.
+ */
+function renderPoolList(doc, win, activeLinks, store) {
+  const slot = doc.getElementById('pool-list-slot');
+  if (!slot) return;
+  slot.replaceChildren();
+
+  if (activeLinks.length === 0) {
+    const placeholder = doc.createElement('p');
+    placeholder.id = 'pool-list-placeholder';
+    placeholder.className = 'muted-text';
+    placeholder.textContent = t(state.locale, 'poolEmptyTitle');
+    slot.appendChild(placeholder);
+    return;
+  }
+
+  const countLabel = doc.createElement('p');
+  countLabel.className = 'muted-text pool-count';
+  countLabel.textContent = t(state.locale, 'poolCountLabel', { count: activeLinks.length });
+  slot.appendChild(countLabel);
+
+  const list = doc.createElement('ul');
+  list.id = 'pool-list';
+  list.className = 'pool-list';
+  for (const link of activeLinks) {
+    list.appendChild(createPoolCardElement(doc, win, link, store, false));
+  }
+  slot.appendChild(list);
+}
+
+/**
+ * Render the collapsed exhausted section (keeps records visible, never deleted).
+ */
+function renderExhaustedList(doc, win, exhaustedLinks, store) {
+  const slot = doc.getElementById('exhausted-list-slot');
+  if (!slot) return;
+  slot.replaceChildren();
+
+  const summary = doc.getElementById('exhausted-summary');
+  if (summary) {
+    summary.textContent = t(state.locale, 'exhaustedSectionTitle', { count: exhaustedLinks.length });
+  }
+
+  if (exhaustedLinks.length === 0) {
+    const placeholder = doc.createElement('p');
+    placeholder.id = 'exhausted-list-placeholder';
+    placeholder.className = 'muted-text';
+    placeholder.textContent = t(state.locale, 'exhaustedEmpty');
+    slot.appendChild(placeholder);
+    return;
+  }
+
+  const tip = doc.createElement('p');
+  tip.className = 'muted-text';
+  tip.textContent = t(state.locale, 'exhaustedTip');
+  slot.appendChild(tip);
+
+  const list = doc.createElement('ul');
+  list.className = 'pool-list pool-list-exhausted';
+  for (const link of exhaustedLinks) {
+    list.appendChild(createPoolCardElement(doc, win, link, store, true));
+  }
+  slot.appendChild(list);
+}
+
+/**
+ * Render latest relay, active pool, exhausted list, Hero stats, and marquee from state.pool.links.
+ *
+ * @param {Document} [doc]
+ * @param {Window} [win]
+ * @param {object} [store]
+ */
+export function renderPoolSection(
+  doc = globalThis.document,
+  win = globalThis.window,
+  store = state.pool.store ?? poolStore
+) {
+  if (!doc) return;
+  const links = Array.isArray(state.pool.links) ? state.pool.links : [];
+  const activeLinks = sortLinksNewestFirst(links.filter((link) => link && link.status === 'active'));
+  const exhaustedLinks = sortLinksNewestFirst(links.filter((link) => link && link.status === 'exhausted'));
+  const latest = activeLinks[0] ?? null;
+
+  renderLatestRelay(doc, win, latest, store);
+  renderPoolList(doc, win, activeLinks, store);
+  renderExhaustedList(doc, win, exhaustedLinks, store);
+
+  updateHeroStats(
+    {
+      activeCount: activeLinks.length,
+      todayCount: countLinksCreatedToday(links),
+      statusMode: state.pool.statusMode,
+    },
+    doc
+  );
+
+  // Keep marquee in sync: show the latest active link when available.
+  const marqueeItem = doc.getElementById('marquee-item-1');
+  if (marqueeItem) {
+    marqueeItem.textContent = latest
+      ? `${t(state.locale, 'latestTitle')}：${latest.url}`
+      : t(state.locale, 'marqueeItem1');
+  }
+}
+
+/**
+ * Subscribe to poolStore updates and bind pool/latest/exhausted rendering.
+ *
+ * @param {Document} [doc]
+ * @param {Window} [win]
+ * @param {object} [store]
+ */
+export function initPoolSection(doc = globalThis.document, win = globalThis.window, store = poolStore) {
+  if (!doc) return;
+  state.pool.doc = doc;
+  state.pool.win = win;
+  state.pool.store = store;
+
+  if (typeof state.pool.unsubscribe === 'function') {
+    try {
+      state.pool.unsubscribe();
+    } catch {
+      // Ignore stale unsubscribe errors.
+    }
+    state.pool.unsubscribe = null;
+  }
+
+  renderPoolSection(doc, win, store);
+
+  if (store && typeof store.subscribeLinks === 'function') {
+    try {
+      const unsubscribe = store.subscribeLinks(
+        (links) => {
+          state.pool.links = Array.isArray(links) ? links : [];
+          state.pool.statusMode = store.mode === 'live' ? 'live' : 'preview';
+          renderPoolSection(doc, win, store);
+        },
+        () => {
+          state.pool.statusMode = 'error';
+          updateHeroStats({ statusMode: 'error' }, doc);
+        }
+      );
+      state.pool.unsubscribe = typeof unsubscribe === 'function' ? unsubscribe : null;
+    } catch {
+      state.pool.statusMode = 'error';
+      updateHeroStats({ statusMode: 'error' }, doc);
+    }
+  }
+
+  // Refresh relative-time labels periodically.
+  if (typeof globalThis.setInterval === 'function' && state.pool.tickTimerId === null) {
+    state.pool.tickTimerId = globalThis.setInterval(() => {
+      if (state.pool.doc && state.pool.links.length > 0) {
+        renderPoolSection(state.pool.doc, state.pool.win ?? win, state.pool.store ?? store);
+      }
+    }, 30000);
+  }
+}
+
+/**
  * Display a localized Toast notification using textContent only.
  *
  * @param {string} message
@@ -728,6 +1161,7 @@ export function initApp(doc = globalThis.document, win = globalThis.window) {
   if (shareFooterBtn) shareFooterBtn.addEventListener('click', handleSharePage);
 
   initSubmitSection(doc, win, poolStore);
+  initPoolSection(doc, win, poolStore);
 }
 
 if (typeof document !== 'undefined') {

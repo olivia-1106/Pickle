@@ -77,7 +77,7 @@
       "點擊「回報已滿/失效」後按鈕變為已回報並禁用；當連結達 3 次回報時自動從可用區淡出並移入底部摺疊區，最新一棒自動遞補下一條 active 連結",
       "模擬 navigator.clipboard 拒絕權限，驗證點擊複製仍會顯示可手動選取複製的備援文字框"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui-states",
