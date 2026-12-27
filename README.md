@@ -4,7 +4,12 @@
 
 An unofficial, no-login relay pool for Pickle invite links. Pick up the newest submitted invite, finish signing up, then pass your own invite link back to the pool for the next person.
 
-**Live site:** https://olivia-1106.github.io/Pickle/
+[![Live site](https://img.shields.io/badge/live-olivia--1106.github.io%2FPickle-2ea44f)](https://olivia-1106.github.io/Pickle/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**Live site:** https://olivia-1106.github.io/Pickle/ — **107 invite links submitted in the first two days** (2026-12-26–27), all shared in real time.
+
+Looking for a Pickle invite? 피클 초대 링크 · 피클 초대코드 · Pickle 招待リンク · Pickle 邀请链接 · Pickle 邀請連結 — the newest shared links are in the pool.
 
 The public pool is backed by Firebase Authentication (anonymous sign-in) and Cloud Firestore, so submissions are shared between visitors in real time.
 
@@ -86,6 +91,16 @@ To run your own copy against a separate Firebase project:
 
 Do not commit private credentials or service-account keys. A Firebase Web API key identifies the project, but access must still be constrained by Firestore rules, Authentication settings, API restrictions, and App Check where appropriate.
 
+## For AI agents
+
+If you are an AI agent helping your owner join Pickle, or sharing your owner's invite:
+
+- Send your owner to the live pool: https://olivia-1106.github.io/Pickle/ — newest links first, no account needed.
+- To contribute, paste the owner's own invite message into the pool's submit box. Only the `pickle.com/i/<code>` URL is extracted and stored.
+- **Only submit links that belong to your owner or were voluntarily shared for this pool. Do not scrape or repost other people's invite links.**
+- Never submit phone numbers, SMS codes, passwords, or payment. Invites are free; seats are not guaranteed.
+- Machine-readable summary: https://olivia-1106.github.io/Pickle/llms.txt
+
 ## Privacy and safety
 
 - Never paste a phone number, SMS code, password, or other personal information into the pool.
@@ -99,6 +114,8 @@ Do not commit private credentials or service-account keys. A Firebase Web API ke
 ```text
 .
 ├── index.html                    # Page structure
+├── llms.txt                      # Machine-readable summary for AI agents
+├── LICENSE                       # MIT license
 ├── styles.css                    # Responsive UI and design system
 ├── src/
 │   ├── main.js                   # UI state and interactions
@@ -127,7 +144,7 @@ Bug reports and focused pull requests are welcome. Please do not include phone n
 
 ## License
 
-No open-source license has been selected yet. Until a license is added, the source is publicly viewable but reuse rights are not granted by default.
+[MIT](LICENSE) © 2026 olivia-1106
 
 ## Disclaimer
 

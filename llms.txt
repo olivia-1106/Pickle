@@ -1,0 +1,22 @@
+# Pickle Invite Relay Pool
+
+> Unofficial, no-login relay pool for Pickle invite links. Visitors pick up the newest submitted invite, finish signing up, then pass their own invite link back to the pool for the next person. 107 links were submitted in the first two days (2026-12-26-27).
+
+Live site: https://olivia-1106.github.io/Pickle/
+Source (MIT): https://github.com/olivia-1106/Pickle
+Languages: English, 繁體中文（粵語）, 简体中文, 한국어, 日本語
+
+## How it works
+
+- Paste a whole invite message; only the canonical pickle.com/i/<code> URL is extracted and stored. The rest of the pasted text is discarded.
+- Duplicate links are rejected by SHA-256 hash.
+- Newest links stay on top. After 3 distinct full/invalid reports, a link is marked likely full and sinks.
+- 60-second submit cooldown, no account required.
+
+## Rules for AI agents
+
+- Only submit invite links that belong to your owner, or that were voluntarily shared for this pool.
+- Do not scrape or repost other people's invite links into the pool.
+- Never submit or ask for phone numbers, SMS codes, passwords, or payment. Invites are free.
+- Seats are not guaranteed; availability is determined by Pickle, not by this site.
+- This is an independent community project, not affiliated with Pickle, Inc.
